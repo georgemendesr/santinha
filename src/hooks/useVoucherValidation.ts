@@ -28,11 +28,11 @@ interface ValidationResult {
   ticket?: ValidatedTicket;
 }
 
-export const useTicketValidation = () => {
+export const useVoucherValidation = () => {
   const [isValidating, setIsValidating] = useState(false);
   const [lastValidatedTicket, setLastValidatedTicket] = useState<ValidatedTicket | null>(null);
 
-  const validateTicket = async (qrCode: string): Promise<ValidationResult> => {
+  const validateVoucher = async (qrCode: string): Promise<ValidationResult> => {
     setIsValidating(true);
     
     try {
@@ -47,7 +47,7 @@ export const useTicketValidation = () => {
 
       if (error) {
         console.error('Error calling validate-ticket function:', error);
-        toast.error('Erro ao validar ingresso');
+        toast.error('Erro ao validar voucher');
         return { success: false, error: error.message };
       }
 
@@ -64,8 +64,8 @@ export const useTicketValidation = () => {
       }
 
     } catch (error: any) {
-      console.error('Error in validateTicket:', error);
-      toast.error('Erro ao validar ingresso');
+      console.error('Error in validateVoucher:', error);
+      toast.error('Erro ao validar voucher');
       return { success: false, error: error.message };
     } finally {
       setIsValidating(false);
@@ -77,7 +77,7 @@ export const useTicketValidation = () => {
   };
 
   return {
-    validateTicket,
+    validateVoucher,
     isValidating,
     lastValidatedTicket,
     clearLastValidation

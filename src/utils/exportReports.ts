@@ -7,11 +7,11 @@ export const exportEventsReportToCSV = (reports: EventFinancialReport[]) => {
   const headers = [
     "Evento",
     "Data",
-    "Ingressos Vendidos",
-    "Ingressos Disponíveis",
+    "Vouchers Vendidos",
+    "Vouchers Disponíveis",
     "Receita Bruta (R$)",
     "Receita Líquida (R$)",
-    "Ticket Médio (R$)",
+    "Voucher Médio (R$)",
     "Total Participantes"
   ];
 
@@ -47,8 +47,8 @@ export const exportEventsReportToCSV = (reports: EventFinancialReport[]) => {
 export const exportEventDetailToCSV = (report: EventFinancialReport) => {
   const headers = [
     "Lote",
-    "Ingressos Vendidos",
-    "Ingressos Disponíveis",
+    "Vouchers Vendidos",
+    "Vouchers Disponíveis",
     "Preço (R$)",
     "Receita (R$)"
   ];

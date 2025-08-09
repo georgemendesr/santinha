@@ -18,7 +18,7 @@ export function isBatchAvailable(batch: any): boolean {
   
   const now = new Date();
   
-  // Verifica se tem ingressos disponíveis
+  // Verifica se tem vouchers disponíveis
   if (batch.available_tickets <= 0) return false;
   
   // Verifica status do lote

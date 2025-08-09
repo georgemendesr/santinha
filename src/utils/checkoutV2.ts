@@ -43,7 +43,7 @@ export async function createCheckout({
     }
 
     if (batch.available_tickets < quantity) {
-      return { success: false, error: "Ingressos insuficientes disponíveis" };
+      return { success: false, error: "Vouchers insuficientes disponíveis" };
     }
 
     // 2. Verificar se o lote está ativo
@@ -85,7 +85,7 @@ export async function createCheckout({
     // 4. Calcular total
     const totalAmount = batch.price * quantity;
 
-    // 5. Tentar reservar os ingressos (update condicional para prevenir overselling)
+    // 5. Tentar reservar os vouchers (update condicional para prevenir overselling)
     const { data: updatedBatch, error: reserveError } = await supabase
       .from("batches")
       .update({
@@ -99,7 +99,7 @@ export async function createCheckout({
     if (reserveError || !updatedBatch) {
       return { 
         success: false, 
-        error: "Ingressos esgotados durante a reserva (concorrência)" 
+        error: "Vouchers esgotados durante a reserva (concorrência)" 
       };
     }
 

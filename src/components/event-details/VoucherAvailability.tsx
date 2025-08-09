@@ -7,13 +7,13 @@ import { BatchesTable } from "./BatchesTable";
 import { Participant } from "@/components/checkout/ParticipantForm";
 import { nounPlur, getVoucherLabel } from "@/copy";
 
-interface TicketAvailabilityProps {
+interface VoucherAvailabilityProps {
   batches: Batch[];
   onPurchase: (batchId: string, quantity: number, participants: Participant[]) => void;
   isPurchasing?: boolean;
 }
 
-export function TicketAvailability({ batches, onPurchase, isPurchasing = false }: TicketAvailabilityProps) {
+export function VoucherAvailability({ batches, onPurchase, isPurchasing = false }: VoucherAvailabilityProps) {
   const hasAvailableBatches = batches.length > 0;
   const allSoldOut = batches.length > 0 && batches.every(batch => batch.available_tickets === 0);
 

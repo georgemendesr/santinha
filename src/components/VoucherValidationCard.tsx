@@ -21,12 +21,12 @@ interface ValidatedTicket {
   status: 'validated' | 'used';
 }
 
-interface TicketValidationCardProps {
+interface VoucherValidationCardProps {
   ticket: ValidatedTicket;
   isSuccess: boolean;
 }
 
-export const TicketValidationCard = ({ ticket, isSuccess }: TicketValidationCardProps) => {
+export const VoucherValidationCard = ({ ticket, isSuccess }: VoucherValidationCardProps) => {
   const formatDateTime = (date: string, time: string) => {
     return new Date(`${date} ${time}`).toLocaleDateString('pt-BR', {
       weekday: 'long',

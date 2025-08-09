@@ -29,7 +29,7 @@ import AdminRewards from "./pages/AdminRewards";
 import AdminEventCheckins from "./pages/AdminEventCheckins";
 import Referrals from "./pages/Referrals";
 import Rewards from "./pages/Rewards";
-import ValidateTicket from "./pages/ValidateTicket";
+import ValidateVoucher from "./pages/ValidateVoucher";
 import Vouchers from "./pages/Vouchers";
 import TestingDashboard from "./pages/TestingDashboard";
 import NotFound from "./pages/NotFound";
@@ -72,7 +72,7 @@ function App() {
               <Route path="/indique" element={<Indique />} />
               
               {/* Nova rota para validação */}
-              <Route path="/validar-voucher" element={<ValidateTicket />} />
+              <Route path="/validar-voucher" element={<ValidateVoucher />} />
               
               {/* Redirecionamento para compatibilidade */}
               <Route path="/validar-ingresso" element={<Navigate to="/validar-voucher" replace />} />

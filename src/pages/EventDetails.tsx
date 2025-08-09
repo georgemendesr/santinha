@@ -12,7 +12,7 @@ import { ReferralBanner } from "@/components/event-details/ReferralBanner";
 import { EventDetailsHeader } from "@/components/event-details/EventDetailsHeader";
 import { EventPoster } from "@/components/event-details/EventPoster";
 import { EventDescription } from "@/components/event-details/EventDescription";
-import { TicketAvailability } from "@/components/event-details/TicketAvailability";
+import { VoucherAvailability } from "@/components/event-details/VoucherAvailability";
 import { EventActions } from "@/components/event-details/EventActions";
 import { LoyaltyCard } from "@/components/event-details/LoyaltyCard";
 import { SalesSimulationWrapper } from "@/components/event-details/SalesSimulationWrapper";
@@ -246,7 +246,7 @@ const EventDetails = () => {
 
             {/* Right Column - Voucher Information */}
             <div className="space-y-6">
-              <TicketAvailability 
+              <VoucherAvailability 
                 batches={batches}
                 onPurchase={handlePurchase}
               />

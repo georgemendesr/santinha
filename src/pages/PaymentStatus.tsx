@@ -101,7 +101,7 @@ const PaymentStatus = () => {
             badge: <Badge className="bg-green-100 text-green-800">Pago</Badge>,
             actions: (
               <Button onClick={() => navigate("/meus-ingressos")} className="w-full">
-                Ver Meus Ingressos
+                Ver Meus Vouchers
               </Button>
             )
           };

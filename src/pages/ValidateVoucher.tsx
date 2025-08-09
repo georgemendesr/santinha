@@ -6,23 +6,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Scan, Type } from "lucide-react";
 import { toast } from "sonner";
-import { useTicketValidation } from "@/hooks/useTicketValidation";
-import { TicketValidationCard } from "@/components/TicketValidationCard";
+import { useVoucherValidation } from "@/hooks/useVoucherValidation";
+import { VoucherValidationCard } from "@/components/VoucherValidationCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { pageTexts, getVoucherLabel } from "@/copy";
 
-const ValidateTicket = () => {
+const ValidateVoucher = () => {
   const navigate = useNavigate();
   const [manualCode, setManualCode] = useState("");
   const [scannerEnabled, setScannerEnabled] = useState(false);
-  const { validateTicket, isValidating, lastValidatedTicket, clearLastValidation } = useTicketValidation();
+  const { validateVoucher, isValidating, lastValidatedTicket, clearLastValidation } = useVoucherValidation();
 
   const handleScan = async (result: string | null) => {
     if (result && !isValidating) {
       console.log('QR Code scanned:', result);
       setScannerEnabled(false);
-      await validateTicket(result);
+      await validateVoucher(result);
     }
   };
 
@@ -31,7 +31,7 @@ const ValidateTicket = () => {
       toast.error(`Digite o código do ${getVoucherLabel()}`);
       return;
     }
-    await validateTicket(manualCode.trim());
+    await validateVoucher(manualCode.trim());
     setManualCode("");
   };
 
@@ -158,7 +158,7 @@ const ValidateTicket = () => {
           <div className="space-y-6">
             {lastValidatedTicket ? (
               <div className="space-y-4">
-                <TicketValidationCard 
+                <VoucherValidationCard 
                   ticket={lastValidatedTicket}
                   isSuccess={lastValidatedTicket.status === 'validated'}
                 />
@@ -190,4 +190,4 @@ const ValidateTicket = () => {
   );
 };
 
-export default ValidateTicket;
+export default ValidateVoucher;
