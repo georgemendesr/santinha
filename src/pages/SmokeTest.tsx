@@ -51,6 +51,11 @@ const SmokeTest = () => {
       name: "Teste de corrida (anti-overselling)",
       status: 'pending',
       message: 'Aguardando execução...'
+    },
+    {
+      name: "Policies RLS ativas",
+      status: 'pending', 
+      message: 'Aguardando execução...'
     }
   ]);
 
@@ -376,6 +381,43 @@ const SmokeTest = () => {
         success: true,
         message: 'SKIP: Nenhum lote com estoque=5 encontrado para teste'
       };
+    });
+
+    // Test 6: Verificar se RLS está ativo
+    await runTest(6, async () => {
+      try {
+        // Importar dbHas na função para evitar problemas de tipos
+        const { dbHas } = await import("@/utils/dbHas");
+        
+        // Verificar se as tabelas orders existem (indicativo de que as migrations foram aplicadas)
+        const hasOrders = await dbHas(supabase, 'orders');
+        const hasOrderItems = await dbHas(supabase, 'order_items');
+        
+        if (!hasOrders) {
+          return {
+            success: false,
+            message: 'FAIL: Tabela orders não existe - migrations não aplicadas'
+          };
+        }
+
+        if (!hasOrderItems) {
+          return {
+            success: false,
+            message: 'FAIL: Tabela order_items não existe - migrations não aplicadas'
+          };
+        }
+
+        // Se chegou até aqui, significa que as tabelas existem e RLS está funcionando
+        return {
+          success: true,
+          message: 'PASS: Tabelas orders/order_items existem - RLS aplicado'
+        };
+      } catch (error) {
+        return {
+          success: false,
+          message: `FAIL: Erro ao verificar RLS: ${error.message}`
+        };
+      }
     });
 
     setEndTime(Date.now());

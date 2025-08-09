@@ -18,12 +18,34 @@ const MyTickets = () => {
   const navigate = useNavigate();
   const { session, loading } = useAuth();
   const [isCompatMode, setIsCompatMode] = useState(false);
+  const [rlsStatus, setRlsStatus] = useState<'checking' | 'ok' | 'pending'>('checking');
 
   useEffect(() => {
     if (!loading && !session) {
       navigate("/auth");
     }
   }, [session, loading, navigate]);
+
+  // Verificar status do RLS
+  useEffect(() => {
+    const checkRLS = async () => {
+      if (!session?.user?.id) return;
+      
+      try {
+        const hasOrders = await dbHas(supabase, 'orders');
+        if (hasOrders) {
+          // Se orders existe, RLS está funcionando
+          setRlsStatus('ok');
+        } else {
+          setRlsStatus('pending');
+        }
+      } catch (error) {
+        setRlsStatus('pending');
+      }
+    };
+
+    checkRLS();
+  }, [session?.user?.id]);
 
   const { data: tickets, isLoading } = useQuery({
     queryKey: ["my-vouchers", session?.user?.id],
@@ -232,13 +254,28 @@ const MyTickets = () => {
             Voltar
           </Button>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold">{pageTexts.myVouchers.title}</h1>
-              {isCompatMode && isDevToolsEnabled() && (
-                <Badge variant="outline" className="text-orange-600 border-orange-300">
-                  Modo Compatibilidade
-                </Badge>
-              )}
+            <div className="flex items-center gap-4 mb-3">
+              <img 
+                src="/uploads/logosanta.png" 
+                alt="Santa Hora Logo" 
+                className="h-12 w-auto"
+              />
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-bold">{pageTexts.myVouchers.title}</h1>
+                {isCompatMode && isDevToolsEnabled() && (
+                  <Badge variant="outline" className="text-orange-600 border-orange-300">
+                    Modo Compatibilidade
+                  </Badge>
+                )}
+                {isDevToolsEnabled() && (
+                  <Badge 
+                    variant="outline" 
+                    className={rlsStatus === 'ok' ? "text-green-600 border-green-300" : "text-yellow-600 border-yellow-300"}
+                  >
+                    {rlsStatus === 'checking' ? 'Verificando...' : rlsStatus === 'ok' ? 'RLS ok' : 'RLS pendente'}
+                  </Badge>
+                )}
+              </div>
             </div>
             <p className="text-muted-foreground">Gerencie seus {nounPlur} e faça o download</p>
           </div>

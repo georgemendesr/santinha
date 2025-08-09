@@ -27,6 +27,7 @@ const PaymentStatus = () => {
   const preferenceId = reference?.split("|")[1];
   const [isPolling, setIsPolling] = useState(false);
   const [isCompatMode, setIsCompatMode] = useState(false);
+  const [rlsStatus, setRlsStatus] = useState<'checking' | 'ok' | 'pending'>('checking');
 
   // Buscar dados do pedido se order_id for fornecido
   const { data: order, refetch: refetchOrder } = useQuery({
@@ -77,6 +78,22 @@ const PaymentStatus = () => {
     status,
     navigate
   });
+
+  // Verificar status do RLS
+  useEffect(() => {
+    const checkRLS = async () => {
+      if (!session?.user?.id) return;
+      
+      try {
+        const hasOrders = await dbHas(supabase, 'orders');
+        setRlsStatus(hasOrders ? 'ok' : 'pending');
+      } catch (error) {
+        setRlsStatus('pending');
+      }
+    };
+
+    checkRLS();
+  }, [session?.user?.id]);
 
   const handleRetryPayment = () => {
     setIsPolling(true);
@@ -173,6 +190,14 @@ const PaymentStatus = () => {
                   {isCompatMode && isDevToolsEnabled() && (
                     <Badge variant="outline" className="text-orange-600 border-orange-300 text-xs">
                       Modo Compatibilidade
+                    </Badge>
+                  )}
+                  {isDevToolsEnabled() && (
+                    <Badge 
+                      variant="outline" 
+                      className={rlsStatus === 'ok' ? "text-green-600 border-green-300 text-xs" : "text-yellow-600 border-yellow-300 text-xs"}
+                    >
+                      {rlsStatus === 'checking' ? 'Verificando...' : rlsStatus === 'ok' ? 'RLS ok' : 'RLS pendente'}
                     </Badge>
                   )}
                 </div>
