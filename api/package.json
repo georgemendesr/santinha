@@ -1,0 +1,19 @@
+{
+  "name": "santahora-api",
+  "version": "1.0.0",
+  "description": "APIs serverless para integração com Mercado Pago",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node api/create-checkout.ts",
+    "webhook:dev": "ts-node api/mp-webhook.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
+  }
+}
