@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { dbHas } from "@/utils/dbHas";
 import { isDevToolsEnabled } from "@/utils/flags";
+import { pageTexts, getVoucherLabel, nounSing, nounPlur } from "@/copy";
 
 const MyTickets = () => {
   const navigate = useNavigate();
@@ -25,7 +26,7 @@ const MyTickets = () => {
   }, [session, loading, navigate]);
 
   const { data: tickets, isLoading } = useQuery({
-    queryKey: ["my-tickets", session?.user?.id],
+    queryKey: ["my-vouchers", session?.user?.id],
     queryFn: async () => {
       if (!session?.user?.id) return [];
 
@@ -36,7 +37,7 @@ const MyTickets = () => {
         console.info('[compat] orders ausente');
         setIsCompatMode(true);
         
-        // Modo compatibilidade - buscar tickets diretamente
+        // Modo compatibilidade - buscar vouchers diretamente
         const { data, error } = await supabase
           .from("tickets")
           .select("*")
@@ -47,7 +48,7 @@ const MyTickets = () => {
         return data;
       }
 
-      // Modo normal - buscar apenas tickets de pedidos pagos
+      // Modo normal - buscar apenas vouchers de pedidos pagos
       const { data, error } = await supabase
         .from("tickets")
         .select(`
@@ -150,13 +151,13 @@ const MyTickets = () => {
     qrImage.onload = () => {
       ctx.drawImage(qrImage, (canvas.width - 200) / 2, 200, 200, 200);
       
-      // Ticket code
+      // Voucher code
       ctx.font = "12px monospace";
       ctx.fillText(ticket.qr_code, canvas.width / 2, 450);
       
       // Download
       const link = document.createElement("a");
-      link.download = `ingresso-${event.title}-${ticket.id}.png`;
+      link.download = `voucher-${event.title}-${ticket.id}.png`;
       link.href = canvas.toDataURL();
       link.click();
     };
@@ -232,23 +233,23 @@ const MyTickets = () => {
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold">Meus Ingressos</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold">{pageTexts.myVouchers.title}</h1>
               {isCompatMode && isDevToolsEnabled() && (
                 <Badge variant="outline" className="text-orange-600 border-orange-300">
                   Modo Compatibilidade
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground">Gerencie seus ingressos e faça o download</p>
+            <p className="text-muted-foreground">Gerencie seus {nounPlur} e faça o download</p>
           </div>
         </div>
 
         {!tickets || tickets.length === 0 ? (
           <div className="text-center py-12">
             <Ticket className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Nenhum ingresso encontrado</h3>
+            <h3 className="text-lg font-semibold mb-2">Nenhum {nounSing} encontrado</h3>
             <p className="text-muted-foreground mb-6">
-              Você ainda não possui ingressos. Compre seu primeiro ingresso!
+              {pageTexts.myVouchers.emptyState}
             </p>
             <Button onClick={() => navigate("/eventos")} className="touch-manipulation">
               Explorar Eventos
@@ -317,7 +318,7 @@ const MyTickets = () => {
                           className="w-full sm:w-auto touch-manipulation"
                         >
                           <Download className="h-4 w-4 mr-2" />
-                          Baixar Ingresso
+                          Baixar {getVoucherLabel()}
                         </Button>
                         
                         <Button

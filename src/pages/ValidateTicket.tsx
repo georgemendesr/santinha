@@ -10,6 +10,7 @@ import { useTicketValidation } from "@/hooks/useTicketValidation";
 import { TicketValidationCard } from "@/components/TicketValidationCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { pageTexts, getVoucherLabel } from "@/copy";
 
 const ValidateTicket = () => {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ const ValidateTicket = () => {
 
   const handleManualValidation = async () => {
     if (!manualCode.trim()) {
-      toast.error("Digite o código do ingresso");
+      toast.error(`Digite o código do ${getVoucherLabel()}`);
       return;
     }
     await validateTicket(manualCode.trim());
@@ -56,9 +57,9 @@ const ValidateTicket = () => {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Voltar
           </Button>
-          <h1 className="text-2xl sm:text-3xl font-bold mb-2">Validar Ingresso</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold mb-2">{pageTexts.validation.title}</h1>
           <p className="text-sm sm:text-base text-muted-foreground">
-            Escaneie o QR Code ou digite o código manualmente
+            {pageTexts.validation.scanLabel} ou digite o código manualmente
           </p>
         </div>
 
@@ -129,7 +130,7 @@ const ValidateTicket = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <Input
-                      placeholder="Digite o código do ingresso"
+                      placeholder={pageTexts.validation.codeLabel}
                       value={manualCode}
                       onChange={(e) => setManualCode(e.target.value)}
                       onKeyDown={(e) => {
@@ -145,7 +146,7 @@ const ValidateTicket = () => {
                       className="w-full py-4 text-base touch-manipulation"
                       size="lg"
                     >
-                      {isValidating ? "Validando..." : "Validar Ingresso"}
+                      {isValidating ? "Validando..." : pageTexts.validation.title}
                     </Button>
                   </CardContent>
                 </Card>

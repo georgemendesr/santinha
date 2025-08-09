@@ -24,6 +24,7 @@ import { createCheckout } from "@/utils/checkoutV2";
 import { isCheckoutV2Enabled } from "@/utils/flags";
 import { createMercadoPagoCheckout, redirectToMercadoPago } from "@/utils/mercadoPagoApi";
 import { toast } from "sonner";
+import { pageTexts } from "@/copy";
 
 const EventDetails = () => {
   const { id } = useParams();
@@ -243,7 +244,7 @@ const EventDetails = () => {
               <EventPoster imageUrl={event.image} title={event.title} />
             </div>
 
-            {/* Right Column - Ticket Information */}
+            {/* Right Column - Voucher Information */}
             <div className="space-y-6">
               <TicketAvailability 
                 batches={batches}

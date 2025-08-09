@@ -6,6 +6,7 @@ import { MapPin, Calendar, Clock, Ticket } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
+import { ctaBuy } from "@/copy";
 
 interface EventCardProps {
   event: Event;
@@ -59,7 +60,7 @@ export function EventCard({ event, batchInfo, onPurchase, isPending }: EventCard
           disabled={isPending}
         >
           <Ticket className="mr-2 h-4 w-4" />
-          Comprar Pulseira
+          {ctaBuy}
         </Button>
       </CardFooter>
     </Card>

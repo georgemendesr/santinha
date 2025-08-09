@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
 import { useRole } from "@/hooks/useRole";
 import { Menu, Home, Calendar, Star, Gift, Users, LogOut, User, Ticket, Settings, BarChart3, DollarSign } from "lucide-react";
+import { myVouchersTitle } from "@/copy";
 
 export function MobileNavigation() {
   const [open, setOpen] = useState(false);
@@ -40,7 +41,7 @@ export function MobileNavigation() {
   const navItems = isAdmin ? adminNavItems : userNavItems;
 
   const userItems = session && !isAdmin ? [
-    { to: "/meus-ingressos", icon: Ticket, label: "Meus Ingressos" },
+    { to: "/meus-vouchers", icon: Ticket, label: myVouchersTitle },
     { to: "/perfil", icon: User, label: "Perfil" },
   ] : session && isAdmin ? [
     { to: "/perfil", icon: User, label: "Perfil" },

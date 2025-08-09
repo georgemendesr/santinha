@@ -5,6 +5,7 @@ import { useRole } from "@/hooks/useRole";
 import { LogOut, User, Ticket, Settings, Users, BarChart3, Calendar, Gift, DollarSign } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { MobileNavigation } from "./MobileNavigation";
+import { myVouchersTitle } from "@/copy";
 
 export function MainHeader() {
   const { session, signOut } = useAuth();
@@ -77,9 +78,9 @@ export function MainHeader() {
             <>
               {!isAdmin && (
                 <Button variant="ghost" size="sm" asChild className="hidden sm:flex touch-manipulation">
-                  <Link to="/meus-ingressos">
+                  <Link to="/meus-vouchers">
                     <Ticket className="h-4 w-4 mr-2" />
-                    Meus Ingressos
+                    {myVouchersTitle}
                   </Link>
                 </Button>
               )}

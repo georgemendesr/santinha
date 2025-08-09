@@ -5,21 +5,20 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Search, Calendar, MapPin, Users, Filter } from "lucide-react";
+import { Plus, Calendar, MapPin, Users, Filter } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useRole } from "@/hooks/useRole";
 import { isPublicStatus } from "@/utils/eventStatus";
+import { pageTexts, formatVoucherCount } from "@/copy";
 
 const Events = () => {
   const navigate = useNavigate();
   const { session } = useAuth();
   const { isAdmin } = useRole(session);
-  const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: events, isLoading } = useQuery({
@@ -55,24 +54,20 @@ const Events = () => {
     }
   });
 
-  // Filtrar eventos com base na busca e status (para admins)
+  // Filtrar eventos com base no status (apenas para admins)
   const filteredEvents = events?.filter(event => {
-    const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      event.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      event.location?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    if (!isAdmin) return matchesSearch;
+    if (!isAdmin) return true;
     
     // Filtros para admin
-    if (statusFilter === "all") return matchesSearch;
-    if (statusFilter === "active") return matchesSearch && isPublicStatus(event.status);
-    if (statusFilter === "draft") return matchesSearch && event.status === "draft";
+    if (statusFilter === "all") return true;
+    if (statusFilter === "active") return isPublicStatus(event.status);
+    if (statusFilter === "draft") return event.status === "draft";
     if (statusFilter === "ended") {
       const today = new Date().toISOString().split('T')[0];
-      return matchesSearch && event.date < today;
+      return event.date < today;
     }
     
-    return matchesSearch;
+    return true;
   }) || [];
 
   const formatDate = (dateString: string) => {
@@ -123,10 +118,10 @@ const Events = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold mb-2">
-              {isAdmin ? "Gerenciar Eventos" : "Eventos"}
+              {isAdmin ? "Gerenciar Eventos" : pageTexts.events.title}
             </h1>
             <p className="text-muted-foreground">
-              {isAdmin ? "Gerencie todos os eventos da plataforma" : "Descubra os melhores eventos próximos a você"}
+              {isAdmin ? "Gerencie todos os eventos da plataforma" : pageTexts.events.subtitle}
             </p>
           </div>
           
@@ -138,18 +133,9 @@ const Events = () => {
           )}
         </div>
 
-        <div className="mb-6 space-y-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar eventos por nome, descrição ou local..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 py-3"
-            />
-          </div>
-          
-          {isAdmin && (
+        {/* Filtros apenas para admin */}
+        {isAdmin && (
+          <div className="mb-6">
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-muted-foreground" />
               <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -164,8 +150,8 @@ const Events = () => {
                 </SelectContent>
               </Select>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {isLoading ? (
           <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -188,7 +174,7 @@ const Events = () => {
             <Calendar className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">Nenhum evento encontrado</h3>
             <p className="text-muted-foreground mb-6">
-              {searchTerm ? "Tente ajustar sua pesquisa." : "Não há eventos disponíveis no momento."}
+              Não há eventos disponíveis no momento.
             </p>
           </div>
         ) : (
@@ -241,7 +227,7 @@ const Events = () => {
                       
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 shrink-0" />
-                        <span>{totalTickets} ingressos disponíveis</span>
+                        <span>{formatVoucherCount(totalTickets)} disponíveis</span>
                       </div>
                     </div>
                   </CardHeader>

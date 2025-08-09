@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { pageTexts } from "@/copy";
 
 interface EventDetailsHeaderProps {
   event: Event;
@@ -17,7 +18,7 @@ export function EventDetailsHeader({ event }: EventDetailsHeaderProps) {
   return (
     <div className="text-center mb-8">
       <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-        {event.title}
+        {pageTexts.eventDetail.titlePrefix}{event.title}
       </h1>
       
       <div className="flex flex-wrap justify-center gap-3 mb-4">

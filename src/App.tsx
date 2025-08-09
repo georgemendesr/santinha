@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import EventDetails from "./pages/EventDetails";
@@ -54,7 +54,14 @@ function App() {
               <Route path="/eventos/criar" element={<CreateEvent />} />
               <Route path="/eventos/:id/editar" element={<EditEvent />} />
               <Route path="/eventos/:id/duplicar" element={<DuplicateEvent />} />
-              <Route path="/meus-ingressos" element={<MyTickets />} />
+              
+              {/* Nova rota para vouchers */}
+              <Route path="/meus-vouchers" element={<MyTickets />} />
+              
+              {/* Redirecionamento para compatibilidade */}
+              <Route path="/meus-ingressos" element={<Navigate to="/meus-vouchers" replace />} />
+              <Route path="/my-tickets" element={<Navigate to="/meus-vouchers" replace />} />
+              
               <Route path="/perfil" element={<Profile />} />
               <Route path="/checkout/:eventId" element={<Checkout />} />
               <Route path="/checkout-finish" element={<CheckoutFinish />} />
@@ -63,7 +70,13 @@ function App() {
               <Route path="/recompensas" element={<Rewards />} />
               <Route path="/indicacoes" element={<Referrals />} />
               <Route path="/indique" element={<Indique />} />
-              <Route path="/validar-ingresso" element={<ValidateTicket />} />
+              
+              {/* Nova rota para validação */}
+              <Route path="/validar-voucher" element={<ValidateTicket />} />
+              
+              {/* Redirecionamento para compatibilidade */}
+              <Route path="/validar-ingresso" element={<Navigate to="/validar-voucher" replace />} />
+              <Route path="/validate-ticket" element={<Navigate to="/validar-voucher" replace />} />
               <Route path="/vouchers" element={<Vouchers />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/usuarios" element={<AdminUsers />} />

@@ -9,6 +9,7 @@ import { ShoppingCart, Minus, Plus, Users } from "lucide-react";
 import { ParticipantForm, Participant } from "@/components/checkout/ParticipantForm";
 import { useParticipants } from "@/hooks/useParticipants";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ctaBuy, formatVoucherCount, voucherNote } from "@/copy";
 
 interface BatchesTableProps {
   batches: Batch[];
@@ -125,7 +126,7 @@ export function BatchesTable({ batches, onPurchase, isLoading = false }: Batches
                     {formatCurrency(batch.price)}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {batch.available_tickets} disponível(is)
+                    {formatVoucherCount(batch.available_tickets)} disponível(is)
                   </p>
                 </div>
               </div>
@@ -168,7 +169,7 @@ export function BatchesTable({ batches, onPurchase, isLoading = false }: Batches
                     className="gap-2"
                   >
                     <ShoppingCart className="h-4 w-4" />
-                    {isLoading ? "Processando..." : "Comprar"}
+                    {isLoading ? "Processando..." : ctaBuy}
                   </Button>
                 </div>
               )}
@@ -183,6 +184,13 @@ export function BatchesTable({ batches, onPurchase, isLoading = false }: Batches
             </div>
           );
         })}
+      </div>
+
+      {/* Nota explicativa sobre voucher */}
+      <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+        <p className="text-sm text-muted-foreground text-center">
+          💡 {voucherNote}
+        </p>
       </div>
 
       <Dialog open={showParticipantForm} onOpenChange={setShowParticipantForm}>

@@ -13,6 +13,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ctaBuy, formatVoucherCount, nounPlur } from "@/copy";
 
 const Checkout = () => {
   const { id } = useParams<{ id: string }>();
@@ -78,7 +79,7 @@ const Checkout = () => {
     }
 
     if (quantity > selectedBatchData.available_tickets) {
-      toast.error(`Apenas ${selectedBatchData.available_tickets} ingressos disponíveis neste lote`);
+      toast.error(`Apenas ${formatVoucherCount(selectedBatchData.available_tickets)} disponíveis neste lote`);
       return;
     }
 
@@ -184,7 +185,7 @@ const Checkout = () => {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg sm:text-xl">
-                Comprar Ingressos - {event?.title}
+                {ctaBuy} - {event?.title}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -228,7 +229,7 @@ const Checkout = () => {
                                 {new Intl.NumberFormat("pt-BR", {
                                   style: "currency",
                                   currency: "BRL",
-                                }).format(batch.price)} • {batch.available_tickets} disponíveis
+                                }).format(batch.price)} • {formatVoucherCount(batch.available_tickets)} disponíveis
                               </span>
                             </div>
                           </SelectItem>
@@ -249,7 +250,7 @@ const Checkout = () => {
                       className="w-full"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Máximo de 10 ingressos por pedido
+                      Máximo de 10 {nounPlur} por pedido
                     </p>
                   </div>
 

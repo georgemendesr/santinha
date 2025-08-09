@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Event } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
+import { pageTexts } from "@/copy";
 
 export function EventHeader() {
   const navigate = useNavigate();
@@ -58,15 +59,25 @@ export function EventHeader() {
         </div>
       </div>
 
-      {/* Logo centralizada */}
+      {/* Logo centralizada com título e subtítulo */}
       <div className="relative z-20 container mx-auto px-4">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="relative group animate-fade-in">
+          <div className="relative group animate-fade-in mb-6">
             <img 
               src="/lovable-uploads/84e088a9-3b7b-41d9-9ef3-dd2894f717cf.png" 
               alt="Logo HORA" 
               className="h-48 mx-auto hover:scale-105 transition-transform duration-300 filter drop-shadow-xl"
             />
+          </div>
+          
+          {/* Título e subtítulo */}
+          <div className="text-white animate-fade-in-delay">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 drop-shadow-lg">
+              {pageTexts.home.title}
+            </h1>
+            <p className="text-lg sm:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed drop-shadow-md">
+              {pageTexts.home.subtitle}
+            </p>
           </div>
         </div>
       </div>
