@@ -1,9 +1,10 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { toast } from "sonner";
 import { Referral, ReferralStats } from "@/types/referral.types";
+import { localDB } from "@/lib/localDatabase";
+import { isHttpEnabled } from "@/lib/runtimeFlags";
 
 export function useReferrals() {
   const { session } = useAuth();
@@ -13,19 +14,11 @@ export function useReferrals() {
     queryKey: ["user-referrals", session?.user.id],
     queryFn: async (): Promise<Referral[]> => {
       if (!session?.user.id) return [];
-
-      const { data, error } = await supabase
-        .from('referrals')
-        .select('*')
-        .eq('referrer_id', session.user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error("Error fetching referrals:", error);
-        throw error;
-      }
-
-      return data || [];
+      // Preferimos local por enquanto (sem endpoints HTTP prontos)
+      const { data } = await localDB.referrals.select('*');
+      return (data || [])
+        .filter((r: any) => r.referrer_id === session.user.id)
+        .sort((a: any, b: any) => b.created_at.localeCompare(a.created_at));
     },
     enabled: !!session?.user.id,
   });
@@ -39,64 +32,39 @@ export function useReferrals() {
         pendingReferrals: 0,
         totalPointsEarned: 0
       };
-
-      const { data: referrals } = await supabase
-        .from('referrals')
-        .select('*')
-        .eq('referrer_id', session.user.id);
-
-      const { data: points } = await supabase
-        .from('fidelity_points')
-        .select('points')
-        .eq('user_id', session.user.id)
-        .eq('source', 'referral');
-
-      const totalReferrals = referrals?.length || 0;
-      const completedReferrals = referrals?.filter(r => r.used_count > 0).length || 0;
-      const pendingReferrals = referrals?.filter(r => r.used_count === 0).length || 0;
-      const totalPointsEarned = points?.reduce((sum, p) => sum + p.points, 0) || 0;
-
-      return {
-        totalReferrals,
-        completedReferrals,
-        pendingReferrals,
-        totalPointsEarned
-      };
+      const { data } = await localDB.referrals.select('*');
+      const list = (data || []).filter((r: any) => r.referrer_id === session.user.id);
+      const totalReferrals = list.length;
+      const completedReferrals = list.filter((r: any) => (r.used_count || 0) > 0).length;
+      const pendingReferrals = list.filter((r: any) => (r.used_count || 0) === 0).length;
+      const totalPointsEarned = list.reduce((sum: number, r: any) => sum + (r.used_count || 0) * 100, 0);
+      return { totalReferrals, completedReferrals, pendingReferrals, totalPointsEarned };
     },
     enabled: !!session?.user.id,
   });
 
+  function generateCode(): string {
+    const part = Math.random().toString(36).slice(2, 8).toUpperCase();
+    return `REF-${part}`;
+  }
+
   const createReferralMutation = useMutation({
-    mutationFn: async (): Promise<Referral> => {
+    mutationFn: async (eventId?: string): Promise<Referral> => {
       if (!session?.user.id) {
         throw new Error("Usuário não autenticado");
       }
-
-      // Use the existing function to generate unique code
-      const { data: codeData, error: codeError } = await supabase
-        .rpc('generate_unique_referral_code');
-
-      if (codeError || !codeData) {
-        throw new Error("Erro ao gerar código de convite");
-      }
-
-      // For now, we'll create with a placeholder event_id - this should be updated when used for specific events
-      const { data, error } = await supabase
-        .from('referrals')
-        .insert({
-          referrer_id: session.user.id,
-          code: codeData,
-          event_id: '00000000-0000-0000-0000-000000000000', // Placeholder, should be updated per event
-          used_count: 0
-        })
-        .select()
-        .single();
-
-      if (error) {
-        throw error;
-      }
-
-      return data;
+      // Gera código único localmente
+      const { data: existing } = await localDB.referrals.select('*');
+      let code = generateCode();
+      const existingCodes = new Set((existing || []).map((r: any) => r.code));
+      while (existingCodes.has(code)) code = generateCode();
+      const { data } = await localDB.referrals.insert({
+        referrer_id: session.user.id,
+        code,
+        event_id: eventId || 'global',
+        used_count: 0,
+      });
+      return data as Referral;
     },
     onSuccess: () => {
       toast.success("Código de indicação criado com sucesso!");
@@ -114,36 +82,12 @@ export function useReferrals() {
       if (!session?.user.id) {
         throw new Error("Usuário não autenticado");
       }
-
-      // Find the referral by code
-      const { data: referral, error: referralError } = await supabase
-        .from('referrals')
-        .select('*')
-        .eq('code', inviteCode)
-        .single();
-
-      if (referralError || !referral) {
-        throw new Error("Código de convite inválido");
-      }
-
-      // Check if not the same user
-      if (referral.referrer_id === session.user.id) {
-        throw new Error("Você não pode usar seu próprio código de convite");
-      }
-
-      // Update the used count
-      const { error: updateError } = await supabase
-        .from('referrals')
-        .update({
-          used_count: referral.used_count + 1
-        })
-        .eq('id', referral.id);
-
-      if (updateError) {
-        throw updateError;
-      }
-
-      return referral;
+      const { data } = await localDB.referrals.select('*');
+      const referral = (data || []).find((r: any) => r.code === inviteCode);
+      if (!referral) throw new Error("Código de convite inválido");
+      if (referral.referrer_id === session.user.id) throw new Error("Você não pode usar seu próprio código de convite");
+      const updated = await localDB.referrals.update(referral.id, { used_count: (referral.used_count || 0) + 1 });
+      return updated.data;
     },
     onSuccess: () => {
       toast.success("Indicação registrada com sucesso!");

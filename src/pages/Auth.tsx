@@ -8,13 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
+import { isOffline } from "@/lib/localDatabase";
 import { LogIn, UserPlus, Mail, CheckCircle2 } from "lucide-react";
 import { useReferralTracking } from "@/hooks/useReferralTracking";
 import { ReferralBanner } from "@/components/referral/ReferralBanner";
 
 export default function Auth() {
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { session, devSignIn } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [signUpSuccess, setSignUpSuccess] = useState(false);
   const { processStoredReferral } = useReferralTracking();
@@ -89,6 +90,19 @@ export default function Auth() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {isOffline() && (
+              <div className="mb-6 p-4 rounded-lg border bg-amber-50 border-amber-200">
+                <p className="text-sm text-amber-800 font-medium mb-3">Modo offline: use um dos logins de desenvolvimento</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Button variant="default" onClick={() => { devSignIn("admin"); navigate("/"); }}>
+                    Entrar como Admin
+                  </Button>
+                  <Button variant="outline" onClick={() => { devSignIn("user"); navigate("/"); }}>
+                    Entrar como Usuário
+                  </Button>
+                </div>
+              </div>
+            )}
             <Tabs defaultValue="login">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="login">Login</TabsTrigger>

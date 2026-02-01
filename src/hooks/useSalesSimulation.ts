@@ -28,8 +28,8 @@ export const useSalesSimulation = ({
     "🎉 +2 pulseiras vendidas", 
     "Mais uma pulseira foi garantida!",
     "🎊 Nova pulseira adquirida",
-    "✨ +1 ingresso vendido",
-    "🎫 +2 ingressos garantidos"
+    "✨ +1 voucher vendido",
+    "🎫 +2 vouchers garantidos"
   ];
 
   const getStorageKey = () => `sales_simulation_${eventId}`;

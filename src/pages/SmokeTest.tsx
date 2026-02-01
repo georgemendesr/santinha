@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,39 +23,39 @@ const SmokeTest = () => {
   const { session } = useAuth();
   const [tests, setTests] = useState<TestResult[]>([
     {
-      name: "Lista pública não mostra draft",
+      name: "Lista pÃƒÂºblica nÃƒÂ£o mostra draft",
       status: 'pending',
-      message: 'Aguardando execução...'
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...'
     },
     {
-      name: "Lista pública mostra published/active",
+      name: "Lista pÃƒÂºblica mostra published/active",
       status: 'pending',
-      message: 'Aguardando execução...'
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...'
     },
     {
-      name: "Detalhe do evento não exibe lote fora da janela",
+      name: "Detalhe do evento nÃƒÂ£o exibe lote fora da janela",
       status: 'pending',
-      message: 'Aguardando execução...'
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...'
     },
     {
       name: "Checkout V2 cria pedido pending",
       status: 'pending',
-      message: 'Aguardando execução...'
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...'
     },
     {
-      name: "MyTickets exibe tickets após marcar como pago",
+      name: "MyTickets exibe tickets apÃƒÂ³s marcar como pago",
       status: 'pending',
-      message: 'Aguardando execução...'
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...'
     },
     {
       name: "Teste de corrida (anti-overselling)",
       status: 'pending',
-      message: 'Aguardando execução...'
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...'
     },
     {
       name: "Policies RLS ativas",
       status: 'pending', 
-      message: 'Aguardando execução...'
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...'
     }
   ]);
 
@@ -63,7 +63,7 @@ const SmokeTest = () => {
   const [startTime, setStartTime] = useState<number | null>(null);
   const [endTime, setEndTime] = useState<number | null>(null);
 
-  // Verificar se deve mostrar a página (DEV ou flag)
+  // Verificar se deve mostrar a pÃƒÂ¡gina (DEV ou flag)
   const showSmokeTest = isDevToolsEnabled();
 
   const updateTest = (index: number, updates: Partial<TestResult>) => {
@@ -97,7 +97,7 @@ const SmokeTest = () => {
 
   const runAllTests = async () => {
     if (!session?.user?.id) {
-      alert("Faça login para executar os testes");
+      alert("FaÃƒÂ§a login para executar os testes");
       return;
     }
 
@@ -109,11 +109,11 @@ const SmokeTest = () => {
     setTests(prev => prev.map(test => ({
       ...test,
       status: 'pending' as const,
-      message: 'Aguardando execução...',
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...',
       duration: undefined
     })));
 
-    // Test 1: Lista pública não mostra draft
+    // Test 1: Lista pÃƒÂºblica nÃƒÂ£o mostra draft
     await runTest(0, async () => {
       const { data: events, error } = await supabase
         .from("events")
@@ -127,12 +127,12 @@ const SmokeTest = () => {
       return {
         success: !hasDraft,
         message: hasDraft 
-          ? `FAIL: Encontrado evento draft na lista pública`
+          ? `FAIL: Encontrado evento draft na lista pÃƒÂºblica`
           : `PASS: ${events?.length || 0} eventos, nenhum draft`
       };
     });
 
-    // Test 2: Lista pública mostra published/active
+    // Test 2: Lista pÃƒÂºblica mostra published/active
     await runTest(1, async () => {
       const { data: events, error } = await supabase
         .from("events")
@@ -148,11 +148,11 @@ const SmokeTest = () => {
         success: hasPublicEvents && allArePublic,
         message: hasPublicEvents && allArePublic
           ? `PASS: ${events.length} eventos published/active encontrados`
-          : `FAIL: Eventos não estão com status correto`
+          : `FAIL: Eventos nÃƒÂ£o estÃƒÂ£o com status correto`
       };
     });
 
-    // Test 3: Detalhe do evento não exibe lote fora da janela
+    // Test 3: Detalhe do evento nÃƒÂ£o exibe lote fora da janela
     await runTest(2, async () => {
       const { data: batches, error } = await supabase
         .from("batches")
@@ -182,8 +182,8 @@ const SmokeTest = () => {
       return {
         success: isAvailable === expectedResult,
         message: isAvailable === expectedResult
-          ? `PASS: Lógica de disponibilidade funcionando`
-          : `FAIL: Lógica incorreta - esperado: ${expectedResult}, obtido: ${isAvailable}`
+          ? `PASS: LÃƒÂ³gica de disponibilidade funcionando`
+          : `FAIL: LÃƒÂ³gica incorreta - esperado: ${expectedResult}, obtido: ${isAvailable}`
       };
     });
 
@@ -196,7 +196,7 @@ const SmokeTest = () => {
         };
       }
 
-      // Buscar um evento e lote disponível
+      // Buscar um evento e lote disponÃƒÂ­vel
       const { data: events } = await supabase
         .from("events")
         .select("*")
@@ -206,7 +206,7 @@ const SmokeTest = () => {
       if (!events || events.length === 0) {
         return {
           success: false,
-          message: 'FAIL: Nenhum evento disponível para teste'
+          message: 'FAIL: Nenhum evento disponÃƒÂ­vel para teste'
         };
       }
 
@@ -220,7 +220,7 @@ const SmokeTest = () => {
       if (!batches || batches.length === 0) {
         return {
           success: false,
-          message: 'FAIL: Nenhum lote disponível para teste'
+          message: 'FAIL: Nenhum lote disponÃƒÂ­vel para teste'
         };
       }
 
@@ -229,7 +229,8 @@ const SmokeTest = () => {
           eventId: events[0].id,
           batchId: batches[0].id,
           quantity: 1,
-          session
+          session,
+          mode: "dry-run"
         });
         
         return {
@@ -246,10 +247,10 @@ const SmokeTest = () => {
       }
     });
 
-    // Test 5: MyTickets exibe tickets após marcar como pago
+    // Test 5: MyTickets exibe tickets apÃƒÂ³s marcar como pago
     await runTest(4, async () => {
       // Este teste depende de ter usado a Dev Tool primeiro
-      // Vamos apenas verificar se a estrutura está funcionando
+      // Vamos apenas verificar se a estrutura estÃƒÂ¡ funcionando
       const { data: tickets, error } = await supabase
         .from("tickets")
         .select("*")
@@ -275,7 +276,7 @@ const SmokeTest = () => {
         };
       }
 
-      // Buscar um lote com estoque específico para teste
+      // Buscar um lote com estoque especÃƒÂ­fico para teste
       const { data: batches } = await supabase
         .from("batches")
         .select("*")
@@ -283,7 +284,7 @@ const SmokeTest = () => {
         .limit(1);
 
       if (!batches || batches.length === 0) {
-        // Criar um lote temporário para teste
+        // Criar um lote temporÃƒÂ¡rio para teste
         const { data: events } = await supabase
           .from("events")
           .select("*")
@@ -293,7 +294,7 @@ const SmokeTest = () => {
         if (!events || events.length === 0) {
           return {
             success: false,
-            message: 'FAIL: Nenhum evento disponível para criar lote de teste'
+            message: 'FAIL: Nenhum evento disponÃƒÂ­vel para criar lote de teste'
           };
         }
 
@@ -301,8 +302,8 @@ const SmokeTest = () => {
           .from("batches")
           .insert({
             event_id: events[0].id,
-            title: "Lote Teste Concorrência",
-            description: "Lote temporário para teste de overselling",
+            title: "Lote Teste ConcorrÃƒÂªncia",
+            description: "Lote temporÃƒÂ¡rio para teste de overselling",
             price: 50,
             available_tickets: 5,
             total_tickets: 5,
@@ -324,13 +325,14 @@ const SmokeTest = () => {
           };
         }
 
-        // Executar 10 tentativas simultâneas
+        // Executar 10 tentativas simultÃƒÂ¢neas
         const promises = Array.from({ length: 10 }, (_, i) =>
           createCheckout({
             eventId: events[0].id,
             batchId: testBatch.id,
             quantity: 1,
-            session
+            session,
+            mode: "dry-run"
           }).catch(error => ({
             success: false,
             error: error.message,
@@ -372,7 +374,7 @@ const SmokeTest = () => {
         return {
           success: !overselling && successes <= 5,
           message: overselling
-            ? `FAIL: Overselling detectado - ${successes} sucessos de 10 tentativas (máximo esperado: 5)`
+            ? `FAIL: Overselling detectado - ${successes} sucessos de 10 tentativas (mÃƒÂ¡ximo esperado: 5)`
             : `PASS: Anti-overselling funcionando - ${successes} sucessos, ${failures} falhas de 10 tentativas`
         };
       }
@@ -383,10 +385,10 @@ const SmokeTest = () => {
       };
     });
 
-    // Test 6: Verificar se RLS está ativo
+    // Test 6: Verificar se RLS estÃƒÂ¡ ativo
     await runTest(6, async () => {
       try {
-        // Importar dbHas na função para evitar problemas de tipos
+        // Importar dbHas na funÃƒÂ§ÃƒÂ£o para evitar problemas de tipos
         const { dbHas } = await import("@/utils/dbHas");
         
         // Verificar se as tabelas orders existem (indicativo de que as migrations foram aplicadas)
@@ -396,18 +398,18 @@ const SmokeTest = () => {
         if (!hasOrders) {
           return {
             success: false,
-            message: 'FAIL: Tabela orders não existe - migrations não aplicadas'
+            message: 'FAIL: Tabela orders nÃƒÂ£o existe - migrations nÃƒÂ£o aplicadas'
           };
         }
 
         if (!hasOrderItems) {
           return {
             success: false,
-            message: 'FAIL: Tabela order_items não existe - migrations não aplicadas'
+            message: 'FAIL: Tabela order_items nÃƒÂ£o existe - migrations nÃƒÂ£o aplicadas'
           };
         }
 
-        // Se chegou até aqui, significa que as tabelas existem e RLS está funcionando
+        // Se chegou atÃƒÂ© aqui, significa que as tabelas existem e RLS estÃƒÂ¡ funcionando
         return {
           success: true,
           message: 'PASS: Tabelas orders/order_items existem - RLS aplicado'
@@ -428,7 +430,7 @@ const SmokeTest = () => {
     setTests(prev => prev.map(test => ({
       ...test,
       status: 'pending' as const,
-      message: 'Aguardando execução...',
+      message: 'Aguardando execuÃƒÂ§ÃƒÂ£o...',
       duration: undefined
     })));
     setStartTime(null);
@@ -472,10 +474,10 @@ const SmokeTest = () => {
           <XCircle className="mx-auto h-16 w-16 text-red-500 mb-4" />
           <h1 className="text-2xl font-bold mb-2">Acesso Negado</h1>
           <p className="text-muted-foreground">
-            Smoke Test só está disponível em ambiente de desenvolvimento
+            Smoke Test sÃƒÂ³ estÃƒÂ¡ disponÃƒÂ­vel em ambiente de desenvolvimento
           </p>
           <Button onClick={() => navigate("/")} className="mt-4">
-            Voltar ao Início
+            Voltar ao InÃƒÂ­cio
           </Button>
         </div>
       </MainLayout>
@@ -535,8 +537,8 @@ const SmokeTest = () => {
                   </p>
                 </div>
                 <div className="flex gap-4 text-sm">
-                  <span className="text-green-600">✓ {passedTests} PASS</span>
-                  <span className="text-red-600">✗ {failedTests} FAIL</span>
+                  <span className="text-green-600">Ã¢Å“â€œ {passedTests} PASS</span>
+                  <span className="text-red-600">Ã¢Å“â€” {failedTests} FAIL</span>
                 </div>
               </div>
             </CardContent>
@@ -580,7 +582,7 @@ const SmokeTest = () => {
           <Card className="mt-6 border-orange-200 bg-orange-50">
             <CardContent className="pt-6">
               <p className="text-orange-800 text-sm">
-                <strong>Atenção:</strong> Faça login para executar todos os testes corretamente.
+                <strong>AtenÃƒÂ§ÃƒÂ£o:</strong> FaÃƒÂ§a login para executar todos os testes corretamente.
               </p>
             </CardContent>
           </Card>

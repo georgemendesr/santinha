@@ -199,6 +199,25 @@ Deno.serve(async (req) => {
           throw new Error('Error fetching user');
         }
 
+        // Tentar decrementar o estoque atomicamente
+        try {
+          const { error: stockError } = await supabase.rpc('decrement_stock', {
+            row_id: payment.batch_id || item.batch_id, // Fallback se não salvo direto no payment (assumindo metadata ou busca anterior)
+            quantity: quantity
+          });
+
+          if (stockError) {
+            console.error('Falha ao decrementar estoque:', stockError);
+            // TODO: Iniciar processo de estorno ou marcar para revisão manual
+            throw new Error('Estoque insuficiente ou erro no decremento: ' + stockError.message);
+          }
+        } catch (err) {
+          console.error('Erro crítico de estoque:', err);
+          // Se falhar o estoque, NÃO gerar tickets. 
+          // O status do pagamento já está 'approved' no MP, requer intervenção humana ou estorno automático.
+          continue;
+        }
+
         // Criar os tickets
         for (let i = 0; i < quantity; i++) {
           const qrCodeData = `${payment.user_id}-${eventId}-${Date.now()}-${i}`;
@@ -227,7 +246,7 @@ Deno.serve(async (req) => {
         // Enviar email com ingressos
         try {
           console.log('Sending ticket email for payment:', payment.id);
-          
+
           const emailResponse = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-ticket-email`, {
             method: 'POST',
             headers: {
@@ -260,7 +279,7 @@ Deno.serve(async (req) => {
         if (profile?.phone) {
           // Formata o número de telefone (remove caracteres especiais)
           const phoneNumber = profile.phone.replace(/\D/g, '')
-          
+
           // Envia WhatsApp (implementação futura)
           console.log('WhatsApp will be implemented later for phone:', phoneNumber);
         }

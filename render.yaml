@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: santahora-site
+    runtime: node
+    plan: free
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: VITE_DATA_PROVIDER
+        value: http
+      - key: VITE_API_BASE
+        value: "" # mesmo host
+    buildCommand: npm install && npm run build
+    startCommand: npm run start:prod
+    autoDeploy: true

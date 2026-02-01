@@ -13,6 +13,9 @@ import QRCode from "qrcode";
 import { dbHas } from "@/utils/dbHas";
 import { isDevToolsEnabled } from "@/utils/flags";
 import { pageTexts, getVoucherLabel, nounSing, nounPlur } from "@/copy";
+import { createResilientQuery, isOffline, localDB } from "@/lib/localDatabase";
+import { isHttpEnabled } from "@/lib/runtimeFlags";
+import { apiGetEvents, apiGetBatches, apiGetTickets } from "@/lib/apiClient";
 
 const MyTickets = () => {
   const navigate = useNavigate();
@@ -30,11 +33,15 @@ const MyTickets = () => {
   useEffect(() => {
     const checkRLS = async () => {
       if (!session?.user?.id) return;
-      
+
+      if (isOffline()) {
+        setIsCompatMode(true);
+        setRlsStatus('pending');
+        return;
+      }
       try {
         const hasOrders = await dbHas(supabase, 'orders');
         if (hasOrders) {
-          // Se orders existe, RLS está funcionando
           setRlsStatus('ok');
         } else {
           setRlsStatus('pending');
@@ -50,43 +57,35 @@ const MyTickets = () => {
   const { data: tickets, isLoading } = useQuery({
     queryKey: ["my-vouchers", session?.user?.id],
     queryFn: async () => {
-      if (!session?.user?.id) return [];
+      if (!session?.user?.id) return [] as any[];
 
-      // Verificar se tabela orders existe
-      const hasOrders = await dbHas(supabase, 'orders');
-      
-      if (!hasOrders) {
-        console.info('[compat] orders ausente');
-        setIsCompatMode(true);
-        
-        // Modo compatibilidade - buscar vouchers diretamente
-        const { data, error } = await supabase
-          .from("tickets")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-        return data;
-      }
-
-      // Modo normal - buscar apenas vouchers de pedidos pagos
-      const { data, error } = await supabase
-        .from("tickets")
-        .select(`
-          *,
-          orders!inner(
-            id,
-            status,
-            total_amount
-          )
-        `)
-        .eq("user_id", session.user.id)
-        .eq("orders.status", "paid")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
+      return (
+        await createResilientQuery<any[]>(
+          async () => {
+            if (isHttpEnabled()) {
+              const list = await apiGetTickets(session.user.id);
+              return { data: list || [], error: null };
+            } else {
+              // Verificar se tabela orders existe (modo normal)
+              const hasOrders = await dbHas(supabase, 'orders');
+              if (!hasOrders) setIsCompatMode(true);
+              const { data, error } = await supabase
+                .from("tickets")
+                .select("*")
+                .eq("user_id", session.user.id)
+                .order("created_at", { ascending: false });
+              return { data: data || [], error };
+            }
+          },
+          async () => {
+            // Modo offline: buscar tickets locais por user
+            const { data } = await localDB.tickets.select("*");
+            const filtered = (data || []).filter((t: any) => t.user_id === session.user?.id);
+            return { data: filtered, error: null };
+          },
+          "my-vouchers"
+        )
+      ).data || [];
     },
     enabled: !!session?.user?.id
   });
@@ -94,24 +93,48 @@ const MyTickets = () => {
   const { data: events } = useQuery({
     queryKey: ["events"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("events")
-        .select("*");
-
-      if (error) throw error;
-      return data;
+      return (
+        await createResilientQuery<any[]>(
+          async () => {
+            if (isHttpEnabled()) {
+              const list = await apiGetEvents();
+              return { data: list || [], error: null };
+            } else {
+              const { data, error } = await supabase.from("events").select("*");
+              return { data: data || [], error };
+            }
+          },
+          async () => {
+            const { data } = await localDB.events.select("*");
+            return { data: (data as any[]) || [], error: null };
+          },
+          "events"
+        )
+      ).data || [];
     }
   });
 
   const { data: batches } = useQuery({
     queryKey: ["batches"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("batches")
-        .select("*");
-
-      if (error) throw error;
-      return data;
+      return (
+        await createResilientQuery<any[]>(
+          async () => {
+            if (isHttpEnabled()) {
+              const list = await apiGetBatches();
+              return { data: list || [], error: null };
+            } else {
+              const { data, error } = await supabase.from("batches").select("*");
+              return { data: data || [], error };
+            }
+          },
+          async () => {
+            const { data } = await localDB.batches.select("*");
+            return { data: (data as any[]) || [], error: null };
+          },
+          "batches"
+        )
+      ).data || [];
     }
   });
 
@@ -256,7 +279,7 @@ const MyTickets = () => {
           <div>
             <div className="flex items-center gap-4 mb-3">
               <img 
-                src="/uploads/logosanta.png" 
+                src="/lovable-uploads/0791f14f-3770-44d6-8ff3-1e714a1d1243.png" 
                 alt="Santa Hora Logo" 
                 className="h-12 w-auto"
               />
@@ -288,9 +311,16 @@ const MyTickets = () => {
             <p className="text-muted-foreground mb-6">
               {pageTexts.myVouchers.emptyState}
             </p>
-            <Button onClick={() => navigate("/eventos")} className="touch-manipulation">
-              Explorar Eventos
-            </Button>
+            <div className="flex items-center justify-center gap-3 flex-wrap">
+              <Button onClick={() => navigate("/eventos")} className="touch-manipulation">
+                Explorar Eventos
+              </Button>
+              {isDevToolsEnabled() && isOffline() && (
+                <Button variant="outline" onClick={() => navigate("/admin/dev-tools")} className="touch-manipulation">
+                  Gerar vouchers offline
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-4 sm:space-y-6">
@@ -341,7 +371,7 @@ const MyTickets = () => {
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <p className="text-sm font-medium">Código do Ingresso</p>
+                        <p className="text-sm font-medium">QR Code do Voucher</p>
                         <code className="block text-xs bg-muted p-2 rounded font-mono break-all">
                           {ticket.qr_code}
                         </code>

@@ -26,7 +26,7 @@ const Referrals = () => {
   const referralLink = `${window.location.origin}?ref=${userReferralCode}`;
 
   const handleCreateReferral = () => {
-    createReferral();
+    createReferral(undefined);
   };
 
   const handleCopyLink = () => {
@@ -147,18 +147,18 @@ const Referrals = () => {
                 <Separator />
 
                 <div className="flex gap-2 flex-wrap">
-                  <Button 
-                    onClick={handleWhatsAppShare} 
+                  <Button
+                    onClick={handleWhatsAppShare}
                     className="bg-green-600 hover:bg-green-700"
                   >
                     <MessageCircle className="h-4 w-4 mr-2" />
                     WhatsApp
                   </Button>
-                  
+
                   <Button onClick={handleEmailShare} variant="outline">
                     Email
                   </Button>
-                  
+
                   <Button onClick={handleCopyLink} variant="outline">
                     Copiar Link
                   </Button>
@@ -169,8 +169,8 @@ const Referrals = () => {
                 <p className="text-muted-foreground mb-4">
                   Você ainda não tem um código de convite
                 </p>
-                <Button 
-                  onClick={handleCreateReferral} 
+                <Button
+                  onClick={handleCreateReferral}
                   disabled={isCreatingReferral}
                 >
                   {isCreatingReferral ? "Criando..." : "Criar Código de Convite"}

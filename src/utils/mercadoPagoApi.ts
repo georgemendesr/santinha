@@ -1,4 +1,4 @@
-// src/utils/mercadoPagoApi.ts
+﻿// src/utils/mercadoPagoApi.ts
 // Interface com as APIs do Mercado Pago
 
 import { isCheckoutV2Enabled } from "@/utils/flags";
@@ -33,7 +33,6 @@ export async function createMercadoPagoCheckout(
   buyer: { name: string; email: string },
   referralCode?: string
 ): Promise<CreateCheckoutResponse> {
-  // Verificar se MP está habilitado
   if (!isCheckoutV2Enabled()) {
     throw new Error("Checkout V2/Mercado Pago não está habilitado");
   }
@@ -50,25 +49,25 @@ export async function createMercadoPagoCheckout(
     referral_code: referralCode
   };
 
-  console.log('🛒 [MP] criando checkout:', { eventId, batchId, quantity, buyer: buyer.email });
+  console.log("[MP] criando checkout", { eventId, batchId, quantity, buyer: buyer.email });
 
-  const response = await fetch('/api/create-checkout', {
-    method: 'POST',
+  const response = await fetch("/api/create-checkout", {
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json"
     },
-    body: JSON.stringify(requestData),
+    body: JSON.stringify(requestData)
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Erro de comunicação' }));
+    const errorData = await response.json().catch(() => ({ error: "Erro de comunicação" }));
     throw new Error(errorData.error || `Erro HTTP ${response.status}`);
   }
 
   const data = await response.json();
-  
-  console.log('✅ [MP] checkout criado:', { order_id: data.order_id });
-  
+
+  console.log("[MP] checkout criado", { order_id: data.order_id });
+
   return data;
 }
 
@@ -76,6 +75,6 @@ export async function createMercadoPagoCheckout(
  * Redireciona para o Mercado Pago
  */
 export function redirectToMercadoPago(initPoint: string) {
-  console.log('🔗 [MP] redirecionando para:', initPoint);
+  console.log("[MP] redirecionando para:", initPoint);
   window.location.href = initPoint;
 }

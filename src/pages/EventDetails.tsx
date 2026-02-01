@@ -1,8 +1,11 @@
-
+﻿
 import React, { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { createResilientQuery, localDB, isOffline } from "@/lib/localDatabase";
+import { isHttpEnabled } from "@/lib/runtimeFlags";
+import { apiGetBatches } from "@/lib/apiClient";
 import { EventLayout } from "@/components/event-details/EventLayout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,14 +23,14 @@ import { Participant } from "@/components/checkout/ParticipantForm";
 import { Event, Batch } from "@/types/event.types";
 import { Card, CardContent } from "@/components/ui/card";
 import { isBatchAvailable, sortBatchesByOrder } from "@/utils/eventStatus";
-import { createCheckout } from "@/utils/checkoutV2";
 import { isCheckoutV2Enabled } from "@/utils/flags";
 import { createMercadoPagoCheckout, redirectToMercadoPago } from "@/utils/mercadoPagoApi";
 import { toast } from "sonner";
 import { pageTexts } from "@/copy";
+import { fetchEventByHandle } from "@/utils/eventFetch";
 
 const EventDetails = () => {
-  const { id } = useParams();
+  const { id } = useParams(); // agora aceita slug ou id
   const navigate = useNavigate();
   const { session } = useAuth();
   const { isAdmin } = useRole(session);
@@ -35,20 +38,16 @@ const EventDetails = () => {
   const { data: event, isLoading: eventLoading, error: eventError } = useQuery({
     queryKey: ["event", id],
     queryFn: async () => {
-      if (!id) throw new Error("ID do evento não fornecido");
-      
-      const { data, error } = await supabase
-        .from('events')
-        .select('*')
-        .eq('id', id)
-        .single();
+      if (!id) throw new Error("Handle do evento não fornecido");
 
-      if (error) {
-        console.error("Error fetching event:", error);
-        throw error;
-      }
+      const { data } = await fetchEventByHandle(id);
+      if (data) return data as Event;
 
-      return data as Event;
+      // Fallback local: procurar por id ou slug
+      const local = await localDB.events.select("*");
+      const found = (local.data as any[]).find((e) => e.id === id || e.slug === id) || null;
+      if (!found) throw new Error("Evento não encontrado");
+      return found as Event;
     },
     enabled: !!id,
   });
@@ -56,25 +55,39 @@ const EventDetails = () => {
   const { data: batches = [], isLoading: batchesLoading } = useQuery({
     queryKey: ["batches", id],
     queryFn: async () => {
-      if (!id) return [];
+      if (!id) return [] as Batch[];
 
-      const { data, error } = await supabase
-        .from('batches')
-        .select('*')
-        .eq('event_id', id)
-        .eq('is_visible', true)
-        .order('order_number');
+      const eventId = (event as Event | undefined)?.id || id;
 
-      if (error) {
-        console.error("Error fetching batches:", error);
-        throw error;
-      }
+      const result = await createResilientQuery(
+        async () => {
+          if (isHttpEnabled()) {
+            const list = await apiGetBatches(eventId as string);
+            const filtered = (list || []).filter((b: any) => b.is_visible).sort((a:any,b:any)=>a.order_number-b.order_number);
+            return { data: filtered as Batch[], error: null };
+          } else {
+            const { data, error } = await supabase
+              .from("batches")
+              .select("*")
+              .eq("event_id", eventId)
+              .eq("is_visible", true)
+              .order("order_number");
+            if (error) return { data: null, error };
+            return { data: data as Batch[], error: null };
+          }
+        },
+        async () => {
+          const { data } = await localDB.batches.select("*");
+          const filtered = (data as any[])
+            .filter((b) => b.event_id === eventId && b.is_visible)
+            .sort((a, b) => a.order_number - b.order_number);
+          return { data: filtered as Batch[], error: null };
+        },
+        "batches"
+      );
 
-      // Filtrar lotes disponíveis usando a função utilitária
-      const availableBatches = (data as Batch[]).filter(isBatchAvailable);
-      
-      // Ordenar por order_number
-      return sortBatchesByOrder(availableBatches);
+      const available = (result.data || []).filter(isBatchAvailable);
+      return sortBatchesByOrder(available);
     },
     enabled: !!id,
   });
@@ -84,13 +97,18 @@ const EventDetails = () => {
     queryFn: async () => {
       if (!session?.user?.id) return null;
 
+      if (isOffline()) {
+        // Sem perfil quando offline (não bloqueia fluxo de compra via V2)
+        return null;
+      }
+
       const { data, error } = await supabase
         .from("user_profiles")
         .select("*")
         .eq("id", session.user.id)
         .single();
 
-      if (error) throw error;
+      if (error) return null;
       return data;
     },
     enabled: !!session?.user?.id,
@@ -106,10 +124,10 @@ const EventDetails = () => {
       return;
     }
 
-    // Verificar se Checkout V2/Mercado Pago está habilitado
+  // Verificar se Checkout V2/Mercado Pago está habilitado
     if (isCheckoutV2Enabled()) {
       try {
-        // Usar dados do perfil do usuário para o buyer
+  // Usar dados do perfil do usuário para o buyer
         if (!profile) {
           toast.error("Perfil não encontrado. Complete seu cadastro primeiro.");
           return;
@@ -143,12 +161,11 @@ const EventDetails = () => {
 
     // Fluxo original (Checkout V1) como fallback
     const searchParams = new URLSearchParams({
-      event: id!,
       batch: batchId,
       quantity: quantity.toString(),
     });
 
-    // Adicionar dados dos participantes aos searchParams se necessário
+  // Adicionar dados dos participantes aos searchParams se necessário
     participants.forEach((participant, index) => {
       searchParams.append(`participant_${index}_name`, participant.name);
       if (participant.email) {
@@ -159,11 +176,11 @@ const EventDetails = () => {
       }
     });
 
-    navigate(`/checkout?${searchParams.toString()}`);
+  navigate(`/checkout/${id}?${searchParams.toString()}`);
   };
 
   const handleShare = () => {
-    const url = `${window.location.origin}/eventos/${id}`;
+  const url = `${window.location.origin}/evento/${id}`;
     if (navigator.share) {
       navigator.share({
         title: event?.title,
@@ -172,7 +189,7 @@ const EventDetails = () => {
       });
     } else {
       navigator.clipboard.writeText(url);
-      console.log('Link copiado para a área de transferência');
+  console.log('Link copiado para a área de transferência');
     }
   };
 
@@ -231,7 +248,7 @@ const EventDetails = () => {
     <EventLayout onBack={handleBack}>
       <SalesSimulationWrapper event={event}>
         <div className="max-w-6xl mx-auto space-y-8">
-          {/* Banner de referral se houver código na URL */}
+          {/* Banner de referral se houver cÃ³digo na URL */}
           <ReferralBanner eventId={id!} />
           
           {/* Event Header */}
@@ -258,7 +275,7 @@ const EventDetails = () => {
                     <EventActions
                       event={event}
                       isAdmin={isAdmin}
-                      onPurchase={() => {}} // Admin não compra pelo frontend público
+                      onPurchase={() => {}} // Admin nÃ£o compra pelo frontend pÃºblico
                       onShare={handleShare}
                       onEdit={handleEdit}
                     />

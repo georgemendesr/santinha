@@ -53,7 +53,7 @@ export const VoucherValidationCard = ({ ticket, isSuccess }: VoucherValidationCa
           )}
         </div>
         <CardTitle className={isSuccess ? 'text-green-700' : 'text-red-700'}>
-          {isSuccess ? 'Ingresso Validado!' : 'Validação Negada'}
+          {isSuccess ? 'Voucher Validado!' : 'Validação Negada'}
         </CardTitle>
         <Badge variant={isSuccess ? 'default' : 'destructive'} className="w-fit mx-auto">
           {ticket.status === 'validated' ? 'Válido' : 'Já Utilizado'}

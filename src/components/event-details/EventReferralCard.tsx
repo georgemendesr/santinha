@@ -20,7 +20,7 @@ export function EventReferralCard({ eventId, eventTitle }: EventReferralCardProp
   const eventReferral = referrals.find(r => r.event_id === eventId);
   
   const handleCreateReferral = () => {
-    createReferral();
+    createReferral(eventId);
     setShowCreateForm(false);
   };
 

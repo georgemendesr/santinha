@@ -25,6 +25,7 @@ const CheckoutFinish = () => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [pixData, setPixData] = useState<{ payload: string; image?: string; expiration?: string } | null>(null);
 
   const { event, batch, isLoading: isLoadingData, error } = useCheckoutQueries(eventId, batchId);
 
@@ -67,7 +68,7 @@ const CheckoutFinish = () => {
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!name.trim()) {
       toast.error("Por favor, preencha seu nome completo");
       return;
@@ -114,61 +115,66 @@ const CheckoutFinish = () => {
 
   const handlePaymentSubmit = async () => {
     if (!session) {
-      toast.error(
-        "É necessário fazer login para finalizar a compra",
-        {
-          description: "Você será redirecionado para a página de login",
-          action: {
-            label: "Fazer Login",
-            onClick: () => navigate("/auth", { 
-              state: { 
-                redirect: `/checkout/finish?event=${eventId}&batch=${batchId}&quantity=${quantity}` 
-              } 
-            })
-          },
-          duration: 5000
-        }
-      );
-      navigate("/auth", { 
-        state: { 
-          redirect: `/checkout/finish?event=${eventId}&batch=${batchId}&quantity=${quantity}` 
-        } 
-      });
+      toast.error("Faça login para continuar", { action: { label: "Login", onClick: () => navigate("/auth") } });
+      navigate("/auth", { state: { redirect: window.location.pathname + window.location.search } });
       return;
     }
 
-    if (!event || !batch) {
-      toast.error("Informações do evento não encontradas. Tente novamente.");
-      return;
-    }
+    if (!event || !batch) return;
 
     setIsLoading(true);
 
     try {
-      // Criar preferência de pagamento usando o sistema de lotes
-      const { data, error } = await supabase.functions.invoke("create-payment-preference", {
-        body: {
+      // Call our own Node.js API (running in Contabo/Docker)
+      const res = await fetch('/api/create-pix-charge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           eventId: event.id,
           batchId: batch.id,
           quantity,
-          totalAmount: batch.price * quantity,
-        },
+          userId: session.user.id,
+          customer: { name, email, cpf, phone }
+        })
       });
 
-      if (error) throw error;
+      const data = await res.json();
 
-      if (data?.init_point) {
-        window.location.href = data.init_point;
+      if (!res.ok) throw new Error(data.error || 'Erro ao criar cobrança');
+
+      if (data.pix) {
+        setPixData({
+          payload: data.pix.payload,
+          image: data.pix.encodedImage,
+          expiration: data.pix.expirationDate
+        });
+        toast.success("QR Code gerado com sucesso!");
       } else {
-        throw new Error("Link de pagamento não gerado");
+        throw new Error("Dados do Pix não retornados");
       }
-    } catch (error) {
+
+    } catch (error: any) {
       console.error("Error creating payment:", error);
-      toast.error("Erro ao processar pagamento. Tente novamente.");
+      toast.error(error.message || "Erro ao gerar Pix. Tente novamente.");
     } finally {
       setIsLoading(false);
     }
   };
+
+  const handleRefreshStatus = async () => {
+    // Poll status...
+    toast.info("Verificando pagamento...");
+    try {
+      // TODO: Implement polling endpoint
+      // const res = await fetch(`/api/orders/${orderId}/status`);
+      // const data = await res.json();
+      // if (data.status === 'paid') navigate('/payment-success');
+      toast.dismiss();
+      toast.info("Ainda aguardando confirmação do banco...");
+    } catch (e) {
+      console.error(e);
+    }
+  }
 
   if (isLoadingData) {
     return (
@@ -223,12 +229,14 @@ const CheckoutFinish = () => {
         email={email}
         isLoading={isLoading}
         showPaymentForm={showPaymentForm}
+        pixData={pixData}
         onNameChange={setName}
         onCpfChange={setCpf}
         onPhoneChange={setPhone}
         onEmailChange={setEmail}
         onSubmitProfile={handleProfileSubmit}
         onSubmitPayment={handlePaymentSubmit}
+        onRefreshStatus={handleRefreshStatus}
       />
     </CheckoutLayout>
   );

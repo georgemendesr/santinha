@@ -99,7 +99,7 @@ const AdminEventCheckins = () => {
               <div className="flex items-center gap-2">
                 <Users className="h-5 w-5 text-blue-500" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Total de Ingressos</p>
+                  <p className="text-sm text-muted-foreground">Total de Vouchers</p>
                   <p className="text-2xl font-bold">{checkinStats.totalTickets}</p>
                 </div>
               </div>

@@ -48,7 +48,7 @@ export function EventCard({ event, showAdminActions = false }: EventCardProps) {
               className="bg-orange-500 hover:bg-orange-600 text-white border-orange-500"
               asChild
             >
-              <Link to={`/admin/lotes?event=${event.id}`}>
+              <Link to={`/admin/eventos/${event.id}/lotes`}>
                 <Settings className="h-4 w-4 mr-1" />
                 Lotes
               </Link>

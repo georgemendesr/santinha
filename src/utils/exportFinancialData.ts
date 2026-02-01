@@ -17,7 +17,7 @@ export const exportFinancialData = (data: FinancialData[]) => {
     "Data",
     "Receita Bruta",
     "Receita Líquida",
-    "Ingressos Vendidos",
+    "Vouchers Vendidos",
     "Ticket Médio"
   ];
 

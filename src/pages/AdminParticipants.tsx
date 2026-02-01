@@ -1,11 +1,10 @@
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useRole } from "@/hooks/useRole";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "react-router-dom";
 import { Users, TrendingUp, AlertCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -13,6 +12,7 @@ import { BackButton } from "@/components/common/BackButton";
 
 const AdminParticipants = () => {
   const navigate = useNavigate();
+  const { eventId } = useParams();
   const { session, loading } = useAuth();
   const { isAdmin, loading: roleLoading } = useRole(session);
 
@@ -54,8 +54,8 @@ const AdminParticipants = () => {
         <div className="flex flex-col gap-6 sm:gap-8">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
-              <BackButton to="/admin" className="mb-4" />
-              <h1 className="text-2xl sm:text-3xl font-bold">Participantes</h1>
+              <BackButton to={eventId ? `/admin/eventos/${eventId}` : "/admin"} className="mb-4" />
+              <h1 className="text-2xl sm:text-3xl font-bold">Participantes {eventId ? "do Evento" : ""}</h1>
               <p className="text-sm text-muted-foreground mt-1">
                 Gerencie participantes e visualize relatórios de vendas
               </p>
@@ -63,7 +63,7 @@ const AdminParticipants = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Link to="/admin/participants/list" className="block">
+            <Link to={eventId ? `/admin/eventos/${eventId}/participantes/lista` : "/admin/participantes/lista"} className="block">
               <Card className="hover:shadow-lg transition-shadow h-full">
                 <CardHeader className="pb-4">
                   <div className="flex items-center gap-3">
@@ -86,7 +86,7 @@ const AdminParticipants = () => {
               </Card>
             </Link>
 
-            <Link to="/admin/participants/sales" className="block">
+            <Link to={eventId ? `/admin/eventos/${eventId}/participantes/vendas` : "/admin/participantes/vendas"} className="block">
               <Card className="hover:shadow-lg transition-shadow h-full">
                 <CardHeader className="pb-4">
                   <div className="flex items-center gap-3">

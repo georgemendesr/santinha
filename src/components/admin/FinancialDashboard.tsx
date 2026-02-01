@@ -119,7 +119,7 @@ export function FinancialDashboard() {
         />
 
         <MetricCard
-          title="Ingressos Vendidos"
+          title="Vouchers Vendidos"
           value={totalTickets.toString()}
           description="Últimos 10 eventos"
           icon={Users}
@@ -129,7 +129,7 @@ export function FinancialDashboard() {
         <MetricCard
           title="Ticket Médio"
           value={`R$ ${averageTicketPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
-          description="Por ingresso"
+          description="Por voucher"
           icon={TrendingUp}
           isLoading={loadingFinancial}
         />

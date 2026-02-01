@@ -26,7 +26,7 @@ const Indique = () => {
   const referralLink = `${window.location.origin}?ref=${userReferralCode}`;
 
   const handleCreateReferral = () => {
-    createReferral();
+    createReferral(undefined);
   };
 
   const handleCopyLink = () => {
@@ -134,7 +134,7 @@ const Indique = () => {
                       <Copy className="h-5 w-5" />
                     </Button>
                   </div>
-                  
+
                   <p className="text-sm text-muted-foreground mb-3">Link completo:</p>
                   <div className="flex gap-2">
                     <Input
@@ -153,16 +153,16 @@ const Indique = () => {
                 <div>
                   <h3 className="font-semibold mb-4 text-center">Compartilhar via:</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <Button 
-                      onClick={handleWhatsAppShare} 
+                    <Button
+                      onClick={handleWhatsAppShare}
                       className="bg-green-600 hover:bg-green-700 h-16 flex-col gap-1"
                     >
                       <MessageCircle className="h-6 w-6" />
                       <span className="text-xs">WhatsApp</span>
                     </Button>
-                    
-                    <Button 
-                      onClick={handleEmailShare} 
+
+                    <Button
+                      onClick={handleEmailShare}
                       variant="outline"
                       className="h-16 flex-col gap-1"
                     >
@@ -170,17 +170,17 @@ const Indique = () => {
                       <span className="text-xs">Email</span>
                     </Button>
 
-                    <Button 
-                      onClick={handleSMSShare} 
+                    <Button
+                      onClick={handleSMSShare}
                       variant="outline"
                       className="h-16 flex-col gap-1"
                     >
                       <Smartphone className="h-6 w-6" />
                       <span className="text-xs">SMS</span>
                     </Button>
-                    
-                    <Button 
-                      onClick={handleCopyLink} 
+
+                    <Button
+                      onClick={handleCopyLink}
                       variant="outline"
                       className="h-16 flex-col gap-1"
                     >
@@ -196,8 +196,8 @@ const Indique = () => {
                 <p className="text-muted-foreground mb-6 text-lg">
                   Você ainda não tem um código de convite
                 </p>
-                <Button 
-                  onClick={handleCreateReferral} 
+                <Button
+                  onClick={handleCreateReferral}
                   disabled={isCreatingReferral}
                   size="lg"
                   className="bg-purple-600 hover:bg-purple-700"

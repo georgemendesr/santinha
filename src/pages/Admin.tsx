@@ -166,7 +166,7 @@ const Admin = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>Ingressos Vendidos</CardTitle>
+              <CardTitle>Vouchers Vendidos</CardTitle>
               <CardDescription>Últimos 5 eventos</CardDescription>
             </CardHeader>
             <CardContent>
@@ -180,7 +180,7 @@ const Admin = () => {
                     <Line 
                       type="monotone" 
                       dataKey="approved_tickets" 
-                      name="Ingressos" 
+                      name="Vouchers" 
                       stroke="#8B5CF6" 
                     />
                   </LineChart>

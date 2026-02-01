@@ -88,7 +88,7 @@ export function BatchesTable({ batches, eventId, eventTitle, onBatchesChange, is
         </div>
         <h3 className="text-lg font-semibold mb-2">Nenhum lote cadastrado</h3>
         <p className="text-muted-foreground mb-6">
-          {eventTitle ? `Comece criando o primeiro tipo de ingresso para "${eventTitle}"` : "Comece criando o primeiro tipo de ingresso para este evento"}
+          {eventTitle ? `Comece criando o primeiro tipo de voucher para "${eventTitle}"` : "Comece criando o primeiro tipo de voucher para este evento"}
         </p>
         {isAdmin && (
           <Button onClick={() => setIsDialogOpen(true)} className="bg-orange-500 hover:bg-orange-600">

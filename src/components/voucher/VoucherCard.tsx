@@ -113,7 +113,7 @@ export function VoucherCard({
           </div>
         </div>
 
-        {/* Status do ingresso */}
+        {/* Status do voucher */}
         <div className="flex justify-center">
           <Badge 
             variant={ticket.used ? "destructive" : "default"}
@@ -172,7 +172,7 @@ export function VoucherCard({
             <div className="flex flex-col items-center space-y-2">
               <img 
                 src={qrCodeUrl} 
-                alt="QR Code do ingresso" 
+                alt="QR Code do voucher" 
                 className="w-32 h-32 sm:w-40 sm:h-40 border border-gray-200 rounded"
               />
               <p className="text-xs text-gray-500 text-center">
@@ -182,7 +182,7 @@ export function VoucherCard({
           ) : null}
         </div>
 
-        {/* Informações do ticket */}
+        {/* Informações do voucher */}
         <div className="text-center text-xs text-gray-500 space-y-1">
           <p>Código: {ticket.id.slice(0, 8)}</p>
           {ticket.check_in_time && (

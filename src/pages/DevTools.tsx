@@ -1,137 +1,118 @@
-import React, { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+﻿import React, { useState } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Database, CreditCard, XCircle } from "lucide-react";
+import { ArrowLeft, Database, CreditCard, XCircle, CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { isDevToolsEnabled } from "@/utils/flags";
-import { Order, OrderWithItems, OrderStatus } from "@/types/orders";
-import { dbHas } from "@/utils/dbHas";
+import { createCheckout } from "@/utils/checkoutV2";
+import { testDatabaseInfrastructure } from "@/utils/testDatabase";
+import { isOffline, issueTicketsOffline } from "@/lib/localDatabase";
+
+const DEV_TOOLS_HEADER = "X-Dev-Tools-Key";
+const DEV_TOOLS_KEY = import.meta.env.VITE_DEV_TOOLS_KEY as string | undefined;
+
+async function callDevOrderAction(action: "mark-paid" | "cancel-order", orderId: string) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json"
+  };
+
+  if (DEV_TOOLS_KEY) {
+    headers[DEV_TOOLS_HEADER] = DEV_TOOLS_KEY;
+  }
+
+  const response = await fetch("/api/dev-orders", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ action, order_id: orderId })
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || `Erro ao executar ${action} (${response.status})`);
+  }
+
+  return data;
+}
 
 const DevTools = () => {
   const navigate = useNavigate();
   const { session } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [testResults, setTestResults] = useState<any>(null);
 
-  // States for creating fake order
   const [eventId, setEventId] = useState("");
   const [batchId, setBatchId] = useState("");
   const [quantity, setQuantity] = useState(1);
 
-  // States for marking as paid
   const [orderIdToPay, setOrderIdToPay] = useState("");
-
-  // States for canceling/expiring
   const [orderIdToCancel, setOrderIdToCancel] = useState("");
 
+  const showDevTools = isDevToolsEnabled();
+
+  const runInfrastructureTest = async () => {
+    setIsLoading(true);
+    try {
+      const results = await testDatabaseInfrastructure();
+      setTestResults(results);
+
+      if (results.tablesExist && results.rlsWorking) {
+        toast.success("Infraestrutura OK");
+      } else {
+        toast.error("Problemas encontrados na infraestrutura");
+      }
+    } catch (error: any) {
+      toast.error(`Erro no teste: ${error.message}`);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const createFakeOrder = async () => {
-    if (!eventId || !batchId || !session?.user?.id) {
-      toast.error("Preencha todos os campos");
+    if (!session?.user?.id) {
+      toast.error("Faça login para usar as Dev Tools");
+      return;
+    }
+
+    if (!eventId || !batchId) {
+      toast.error("Informe event_id e batch_id");
+      return;
+    }
+
+    if (quantity <= 0) {
+      toast.error("Quantidade deve ser maior que zero");
       return;
     }
 
     setIsLoading(true);
+    toast.loading("Criando pedido de teste...");
+
     try {
-      // Buscar dados do evento e lote
-      const { data: event, error: eventError } = await supabase
-        .from("events")
-        .select("*")
-        .eq("id", eventId)
-        .single();
+      const result = await createCheckout({
+        eventId,
+        batchId,
+        quantity,
+        session,
+        mode: "dry-run"
+      });
 
-      if (eventError || !event) {
-        throw new Error("Evento não encontrado");
+      toast.dismiss();
+
+      if (!result.success || !result.orderId) {
+        throw new Error(result.error || "Resposta inválida");
       }
 
-      const { data: batch, error: batchError } = await supabase
-        .from("batches")
-        .select("*")
-        .eq("id", batchId)
-        .single();
-
-      if (batchError || !batch) {
-        throw new Error("Lote não encontrado");
-      }
-
-      const totalAmount = batch.price * quantity;
-
-      // Verificar se tabela orders existe antes de usar
-      const hasOrders = await dbHas(supabase, 'orders');
-      
-      if (!hasOrders) {
-        // Fallback para payment_preferences se orders não existir
-        const { data: order, error: orderError } = await supabase
-          .from("payment_preferences")
-          .insert({
-            init_point: `fake_order_${Date.now()}`,
-            external_id: `fake_${Date.now()}`,
-            event_id: eventId,
-            user_id: session.user.id,
-            ticket_quantity: quantity,
-            total_amount: totalAmount,
-            status: "pending" as const,
-            created_at: new Date().toISOString(),
-          })
-          .select()
-          .single();
-
-        if (orderError) {
-          throw new Error("Erro ao criar order fallback: " + orderError.message);
-        }
-
-        toast.success(`Pedido fake criado (fallback)! ID: ${order.id}`);
-      } else {
-        // Usar tabela orders se disponível
-        const orderData = {
-          user_id: session.user.id,
-          event_id: eventId,
-          status: "pending" as OrderStatus,
-          total_amount: totalAmount,
-          currency: "BRL",
-          payment_method: "fake",
-          created_at: new Date().toISOString(),
-        };
-
-        const { data: order, error: orderError } = await (supabase as any)
-          .from("orders")
-          .insert(orderData)
-          .select()
-          .single();
-
-        if (orderError) {
-          throw new Error("Erro ao criar order: " + orderError.message);
-        }
-
-        // Criar order_items
-        const { error: itemError } = await (supabase as any)
-          .from("order_items")
-          .insert({
-            order_id: order.id,
-            batch_id: batchId,
-            quantity: quantity,
-            unit_price: batch.price,
-            total_price: batch.price * quantity,
-          });
-
-        if (itemError) {
-          throw new Error("Erro ao criar order_items: " + itemError.message);
-        }
-
-        toast.success(`Pedido fake criado! ID: ${order.id}`);
-      }
-      
-      setEventId("");
-      setBatchId("");
-      setQuantity(1);
-
+      toast.success(`Pedido ${result.orderId.slice(0, 8)} criado (modo teste)`);
+      setOrderIdToPay(result.orderId);
+      setOrderIdToCancel(result.orderId);
     } catch (error: any) {
-      console.error("Error creating fake order:", error);
+      toast.dismiss();
       toast.error(error.message || "Erro ao criar pedido fake");
     } finally {
       setIsLoading(false);
@@ -139,167 +120,46 @@ const DevTools = () => {
   };
 
   const markAsPaid = async () => {
-    if (!orderIdToPay || !session?.user?.id) {
-      toast.error("Preencha o ID do pedido");
+    if (!orderIdToPay) {
+      toast.error("Informe o order_id");
       return;
     }
 
     setIsLoading(true);
+    toast.loading("Marcando pedido como pago...");
+
     try {
-      // Buscar o pedido
-      const { data: order, error: orderError } = await (supabase as any)
-        .from("orders")
-        .select(`
-          *,
-          order_items(*)
-        `)
-        .eq("id", orderIdToPay)
-        .eq("user_id", session.user.id)
-        .single();
-
-      if (orderError || !order) {
-        throw new Error("Pedido não encontrado");
-      }
-
-      if (order.status === "paid") {
-        console.info('[idem] ignorado: já processado - pedido já está pago');
-        toast.info("Pedido já está pago - operação ignorada");
-        return;
-      }
-
-      // Atualizar status para paid
-      const { error: updateError } = await (supabase as any)
-        .from("orders")
-        .update({ 
-          status: "paid",
-          paid_at: new Date().toISOString(),
-        })
-        .eq("id", orderIdToPay);
-
-      if (updateError) {
-        throw new Error("Erro ao atualizar pedido: " + updateError.message);
-      }
-
-      // Gerar tickets (idempotente - não duplicar)
-      for (const item of order.order_items) {
-        // Verificar se já existem tickets para este item
-        const { data: existingTickets } = await supabase
-          .from("tickets")
-          .select("id")
-          .eq("order_id", orderIdToPay)
-          .eq("batch_id", item.batch_id);
-
-        if (existingTickets && existingTickets.length >= item.quantity) {
-          console.info('[idem] ignorado: já processado - tickets já existem para este item');
-          continue; // Já tem tickets suficientes
-        }
-
-        const ticketsToCreate = item.quantity - (existingTickets?.length || 0);
-
-        for (let i = 0; i < ticketsToCreate; i++) {
-          const qrCode = `${orderIdToPay}-${item.batch_id}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-          
-          const { error: ticketError } = await supabase
-            .from("tickets")
-            .insert({
-              user_id: session.user.id,
-              event_id: order.event_id,
-              batch_id: item.batch_id,
-              order_id: orderIdToPay,
-              qr_code: qrCode,
-              used: false,
-              purchase_date: new Date().toISOString(),
-            });
-
-          if (ticketError) {
-            console.error("Error creating ticket:", ticketError);
-          }
-        }
-      }
-
-      toast.success("Pedido marcado como pago e tickets gerados!");
-      setOrderIdToPay("");
-
+      await callDevOrderAction("mark-paid", orderIdToPay);
+      toast.dismiss();
+      toast.success("Pedido marcado como pago e tickets gerados");
     } catch (error: any) {
-      console.error("Error marking as paid:", error);
-      toast.error(error.message || "Erro ao marcar como pago");
+      toast.dismiss();
+      toast.error(error.message || "Erro ao marcar pedido");
     } finally {
       setIsLoading(false);
     }
   };
 
   const cancelOrder = async () => {
-    if (!orderIdToCancel || !session?.user?.id) {
-      toast.error("Preencha o ID do pedido");
+    if (!orderIdToCancel) {
+      toast.error("Informe o order_id");
       return;
     }
 
     setIsLoading(true);
+    toast.loading("Cancelando pedido...");
+
     try {
-      // Buscar o pedido
-      const { data: order, error: orderError } = await (supabase as any)
-        .from("orders")
-        .select(`
-          *,
-          order_items(*)
-        `)
-        .eq("id", orderIdToCancel)
-        .eq("user_id", session.user.id)
-        .single();
-
-      if (orderError || !order) {
-        throw new Error("Pedido não encontrado");
-      }
-
-      // Restaurar estoque dos lotes
-      for (const item of order.order_items) {
-        // Buscar o estoque atual
-        const { data: currentBatch } = await supabase
-          .from("batches")
-          .select("available_tickets")
-          .eq("id", item.batch_id)
-          .single();
-
-        if (currentBatch) {
-          const { error: batchError } = await supabase
-            .from("batches")
-            .update({
-              available_tickets: currentBatch.available_tickets + item.quantity
-            })
-            .eq("id", item.batch_id);
-
-          if (batchError) {
-            console.error("Error restoring batch stock:", batchError);
-          }
-        }
-      }
-
-      // Atualizar status para cancelled
-      const { error: updateError } = await (supabase as any)
-        .from("orders")
-        .update({ 
-          status: "cancelled",
-          cancelled_at: new Date().toISOString(),
-        })
-        .eq("id", orderIdToCancel);
-
-      if (updateError) {
-        throw new Error("Erro ao cancelar pedido: " + updateError.message);
-      }
-
-      toast.success("Pedido cancelado e estoque restaurado!");
-      setOrderIdToCancel("");
-
+      await callDevOrderAction("cancel-order", orderIdToCancel);
+      toast.dismiss();
+      toast.success("Pedido cancelado e estoque restaurado");
     } catch (error: any) {
-      console.error("Error canceling order:", error);
+      toast.dismiss();
       toast.error(error.message || "Erro ao cancelar pedido");
     } finally {
       setIsLoading(false);
     }
   };
-
-  // Verificar se deve mostrar a página (DEV ou flag)
-  const showDevTools = isDevToolsEnabled();
 
   if (!showDevTools) {
     return (
@@ -308,10 +168,10 @@ const DevTools = () => {
           <XCircle className="mx-auto h-16 w-16 text-red-500 mb-4" />
           <h1 className="text-2xl font-bold mb-2">Acesso Negado</h1>
           <p className="text-muted-foreground">
-            Dev Tools só estão disponíveis em ambiente de desenvolvimento
+            Dev Tools disponíveis apenas em ambiente de desenvolvimento.
           </p>
           <Button onClick={() => navigate("/")} className="mt-4">
-            Voltar ao Início
+            Voltar ao início
           </Button>
         </div>
       </MainLayout>
@@ -322,28 +182,64 @@ const DevTools = () => {
     <MainLayout>
       <div className="container mx-auto px-4 py-6 max-w-4xl">
         <div className="flex items-center gap-4 mb-6">
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => navigate(-1)}
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Voltar
           </Button>
-          <div>
+          <div className="flex-1">
             <h1 className="text-2xl font-bold flex items-center gap-2">
-              <Database className="h-6 w-6" />
+              <CheckCircle className="h-6 w-6" />
               Dev Tools
               <Badge variant="destructive">DESENVOLVIMENTO</Badge>
             </h1>
             <p className="text-muted-foreground">
-              Ferramentas para simular pagamentos e testar fluxos
+              Utilitários rápidos para testar pedidos, pagamentos e infraestrutura.
             </p>
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-1">
-          {/* Criar Pedido Fake */}
+        <div className="grid gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Database className="h-5 w-5" />
+                Diagnóstico da Infraestrutura
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button onClick={runInfrastructureTest} disabled={isLoading}>
+                Executar Diagnóstico
+              </Button>
+              {testResults && (
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-center gap-2">
+                    <Badge variant={testResults.tablesExist ? "default" : "destructive"}>
+                      Tabelas
+                    </Badge>
+                    <span>{testResults.tablesExist ? "orders/order_items encontrados" : "Tabelas não localizadas"}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={testResults.rlsWorking ? "default" : "destructive"}>
+                      RLS
+                    </Badge>
+                    <span>{testResults.rlsWorking ? "Políticas ativas" : "Falha ao verificar"}</span>
+                  </div>
+                  {testResults.errors?.length > 0 && (
+                    <ul className="list-disc list-inside text-red-600">
+                      {testResults.errors.map((error: string, index: number) => (
+                        <li key={index}>{error}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -378,21 +274,110 @@ const DevTools = () => {
                     type="number"
                     min="1"
                     value={quantity}
-                    onChange={(e) => setQuantity(Number(e.target.value))}
+                    onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
                   />
                 </div>
               </div>
-              <Button 
-                onClick={createFakeOrder} 
-                disabled={isLoading}
-                className="w-full"
-              >
-                Criar Pedido Pending
+              <Button onClick={createFakeOrder} disabled={isLoading} className="w-full">
+                Criar Pedido Pending (modo teste)
               </Button>
             </CardContent>
           </Card>
 
-          {/* Marcar como Pago */}
+          {isOffline() && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Database className="h-5 w-5" />
+                  Gerar Vouchers Offline (sem Supabase)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Emite vouchers diretamente no banco local. Ideal para testes completos enquanto o Supabase está indisponível.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="eventIdOffline">Event ID</Label>
+                    <Input
+                      id="eventIdOffline"
+                      value={eventId}
+                      onChange={(e) => setEventId(e.target.value)}
+                      placeholder="UUID do evento"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="batchIdOffline">Batch ID</Label>
+                    <Input
+                      id="batchIdOffline"
+                      value={batchId}
+                      onChange={(e) => setBatchId(e.target.value)}
+                      placeholder="UUID do lote"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="quantityOffline">Quantidade</Label>
+                    <Input
+                      id="quantityOffline"
+                      type="number"
+                      min="1"
+                      value={quantity}
+                      onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
+                    />
+                  </div>
+                </div>
+                <Button
+                  disabled={isLoading || !session?.user?.id}
+                  className="w-full"
+                  onClick={async () => {
+                    if (!session?.user?.id) {
+                      toast.error("Faça login para emitir vouchers");
+                      return;
+                    }
+                    if (quantity <= 0) {
+                      toast.error("Quantidade deve ser maior que zero");
+                      return;
+                    }
+                    setIsLoading(true);
+                    toast.loading("Emitindo vouchers offline...");
+                    try {
+                      // Se não informado, escolhe automaticamente o primeiro evento/lote disponíveis
+                      let chosenEventId = eventId;
+                      let chosenBatchId = batchId;
+                      if (!chosenEventId || !chosenBatchId) {
+                        const { data: evts } = await (await import("@/lib/localDatabase")).localDB.events.select("*");
+                        const eventList = (evts as any[]) || [];
+                        if (!chosenEventId) chosenEventId = eventList[0]?.id;
+                        if (!chosenEventId) throw new Error("Nenhum evento local disponível");
+                        const { data: bts } = await (await import("@/lib/localDatabase")).localDB.batches.select("*");
+                        const batchList = ((bts as any[]) || []).filter((b: any) => b.event_id === chosenEventId && b.available_tickets > 0);
+                        if (!chosenBatchId) chosenBatchId = batchList[0]?.id;
+                        if (!chosenBatchId) throw new Error("Nenhum lote disponível para este evento");
+                      }
+                      const { data, error } = await issueTicketsOffline({
+                        userId: session.user.id,
+                        eventId: chosenEventId,
+                        batchId: chosenBatchId,
+                        quantity,
+                      });
+                      toast.dismiss();
+                      if (error) throw new Error(error);
+                      toast.success(`${data?.tickets?.length || quantity} ${quantity > 1 ? "vouchers" : "voucher"} gerado(s) com sucesso`);
+                      navigate("/meus-vouchers");
+                    } catch (err: any) {
+                      toast.dismiss();
+                      toast.error(err.message || "Erro ao emitir vouchers offline");
+                    } finally {
+                      setIsLoading(false);
+                    }
+                  }}
+                >
+                  Gerar vouchers offline agora
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -410,18 +395,12 @@ const DevTools = () => {
                   placeholder="UUID do pedido"
                 />
               </div>
-              <Button 
-                onClick={markAsPaid} 
-                disabled={isLoading}
-                className="w-full"
-                variant="default"
-              >
+              <Button onClick={markAsPaid} disabled={isLoading} className="w-full">
                 Marcar como Pago
               </Button>
             </CardContent>
           </Card>
 
-          {/* Cancelar/Expirar */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -439,12 +418,7 @@ const DevTools = () => {
                   placeholder="UUID do pedido"
                 />
               </div>
-              <Button 
-                onClick={cancelOrder} 
-                disabled={isLoading}
-                className="w-full"
-                variant="destructive"
-              >
+              <Button onClick={cancelOrder} disabled={isLoading} className="w-full" variant="destructive">
                 Cancelar e Restaurar Estoque
               </Button>
             </CardContent>

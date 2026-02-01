@@ -78,7 +78,7 @@ export function ParticipantForm({
       <CardHeader>
         <CardTitle>Dados dos Participantes</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Preencha os dados de cada participante que utilizará os ingressos
+          Preencha os dados de cada participante que utilizará os vouchers
         </p>
       </CardHeader>
       <CardContent>

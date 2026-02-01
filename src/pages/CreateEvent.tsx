@@ -11,12 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Calendar, Upload, X } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function CreateEvent() {
   const navigate = useNavigate();
   const { session } = useAuth();
   const { isAdmin } = useRole(session);
-  
+
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -26,7 +27,7 @@ export default function CreateEvent() {
     endTime: "",
     location: ""
   });
-  
+
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,20 +59,50 @@ export default function CreateEvent() {
     setIsSubmitting(true);
 
     try {
-      // TODO: Implementar salvamento real no backend
-      console.log("Dados do evento:", formData);
-      console.log("Imagem:", imageFile);
-      
-      // Simular delay de salvamento
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      toast.success("Evento criado com sucesso! Agora configure os lotes de ingressos.");
-      
-      // Simular redirecionamento para página de lotes do evento criado
-      // navigate(`/admin/lotes?event=${eventId}`);
+      let imageUrl = "";
+
+      if (imageFile) {
+        const fileExt = imageFile.name.split('.').pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+        const { error: uploadError } = await supabase.storage
+          .from('event-images')
+          .upload(fileName, imageFile);
+
+        if (uploadError) {
+          throw new Error(`Erro no upload da imagem: ${uploadError.message}`);
+        }
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('event-images')
+          .getPublicUrl(fileName);
+
+        imageUrl = publicUrl;
+      }
+
+      const { data: event, error: insertError } = await supabase
+        .from('events')
+        .insert({
+          title: formData.title,
+          description: formData.description,
+          date: formData.startDate,
+          time: formData.startTime,
+          location: formData.location,
+          image_url: imageUrl,
+          status: 'published',
+        } as any)
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+
+      toast.success("Evento criado com sucesso! Agora configure os lotes.");
+
+      // Redirecionar para criação de lotes (se houver rota) ou lista
+      // navigate(`/admin/events/${event.id}/batches`); 
       navigate("/eventos");
-    } catch (error) {
-      toast.error("Erro ao criar evento");
+
+    } catch (error: any) {
+      toast.error("Erro ao criar evento: " + (error.message || error));
       console.error(error);
     } finally {
       setIsSubmitting(false);
@@ -97,7 +128,7 @@ export default function CreateEvent() {
               <div>
                 <h1 className="text-3xl font-bold tracking-tight">Criar Evento</h1>
                 <p className="text-muted-foreground">
-                  Configure um novo evento. Após salvá-lo, você poderá configurar os lotes de ingressos.
+                  Configure um novo evento. Após salvá-lo, você poderá configurar os lotes de vouchers.
                 </p>
               </div>
             </div>
@@ -222,7 +253,7 @@ export default function CreateEvent() {
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                     <h4 className="font-medium text-blue-900 mb-2">📋 Próximo Passo</h4>
                     <p className="text-sm text-blue-700">
-                      Após salvar o evento, você será redirecionado para configurar os <strong>lotes de ingressos</strong> 
+                      Após salvar o evento, você será redirecionado para configurar os <strong>lotes de vouchers</strong>
                       onde poderá definir preços, quantidades e períodos de venda.
                     </p>
                   </div>

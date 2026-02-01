@@ -14,45 +14,83 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ctaBuy, formatVoucherCount, nounPlur } from "@/copy";
+import { createResilientQuery, localDB } from "@/lib/localDatabase";
+import { isHttpEnabled } from "@/lib/runtimeFlags";
+import { apiGetBatches, apiGetEventByIdOrSlug } from "@/lib/apiClient";
 
 const Checkout = () => {
-  const { id } = useParams<{ id: string }>();
+  const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
   const [selectedBatch, setSelectedBatch] = useState<string>("");
   const [quantity, setQuantity] = useState<number>(1);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const { data: event, isLoading: isLoadingEvent, error: eventError } = useQuery({
-    queryKey: ["event", id],
+    queryKey: ["event", eventId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("events")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data as Event | null;
+      return (
+        await createResilientQuery<Event | null>(
+          async () => {
+            if (isHttpEnabled()) {
+              const data = await apiGetEventByIdOrSlug(eventId as string);
+              return { data: (data as Event) || null, error: null };
+            } else {
+              const { data, error } = await supabase
+                .from("events")
+                .select("*")
+                .eq("id", eventId)
+                .maybeSingle();
+              return { data: (data as Event) || null, error };
+            }
+          },
+          async () => {
+            const { data } = await localDB.events.select("*");
+            const list = (data as any[]) || [];
+            const found = list.find(e => e.id === eventId || e.slug === eventId);
+            return { data: (found as Event) || null, error: null };
+          },
+          "checkout-event"
+        )
+      ).data as Event | null;
     },
-    enabled: !!id,
+    enabled: !!eventId,
     retry: 3,
     retryDelay: 1000,
   });
 
   const { data: batches, isLoading: isLoadingBatches, error: batchesError } = useQuery({
-    queryKey: ["batches", id],
+    queryKey: ["batches", eventId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("batches")
-        .select("*")
-        .eq("event_id", id)
-        .in("status", ["published", "active"])
-        .order("order_number", { ascending: true });
-
-      if (error) throw error;
-      return data as Batch[];
+      return (
+        await createResilientQuery<Batch[]>(
+          async () => {
+            const eventLocalId = (event as any)?.id || eventId;
+            if (isHttpEnabled()) {
+              const list = await apiGetBatches(eventLocalId as string);
+              const filtered = (list || []).filter((b: any) => ["published","active"].includes(b.status)).sort((a:any,b:any)=>a.order_number-b.order_number);
+              return { data: filtered as Batch[], error: null };
+            } else {
+              const { data, error } = await supabase
+                .from("batches")
+                .select("*")
+                .eq("event_id", eventLocalId)
+                .in("status", ["published", "active"])
+                .order("order_number", { ascending: true });
+              return { data: (data as Batch[]) || [], error };
+            }
+          },
+          async () => {
+            const { data } = await localDB.batches.select("*");
+            const eventLocalId = (event as any)?.id || eventId;
+            const list = ((data as any[]) || []).filter(b => b.event_id === eventLocalId).filter(b => ["published","active"].includes(b.status))
+              .sort((a,b) => a.order_number - b.order_number);
+            return { data: list as Batch[], error: null };
+          },
+          "checkout-batches"
+        )
+      ).data as Batch[];
     },
-    enabled: !!id && !!event,
+    enabled: !!eventId && !!event,
     retry: 3,
     retryDelay: 1000,
   });
@@ -86,7 +124,7 @@ const Checkout = () => {
     setIsProcessing(true);
     
     try {
-      navigate(`/checkout/${id}/finish?batch=${selectedBatch}&quantity=${quantity}`);
+  navigate(`/checkout-finish?event=${encodeURIComponent(eventId!)}&batch=${encodeURIComponent(selectedBatch)}&quantity=${quantity}`);
     } catch (error) {
       toast.error("Erro ao processar solicitação. Tente novamente.");
     } finally {

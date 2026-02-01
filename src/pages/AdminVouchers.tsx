@@ -32,7 +32,7 @@ export default function AdminVouchers() {
             <div>
               <h1 className="text-3xl font-bold tracking-tight">Designer de Vouchers</h1>
               <p className="text-muted-foreground">
-                Personalize o design e layout dos seus ingressos/vouchers
+                Personalize o design e layout dos seus vouchers
               </p>
             </div>
           </div>
@@ -41,10 +41,10 @@ export default function AdminVouchers() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Ticket className="h-5 w-5" />
-                Personalizar Ingresso
+                Personalizar Voucher
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                Configure os dados e visualize como ficará o ingresso final. Use o preview para testar diferentes layouts.
+                Configure os dados e visualize como ficará o voucher final. Use o preview para testar diferentes layouts.
               </p>
             </CardHeader>
             <CardContent>

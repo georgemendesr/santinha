@@ -16,7 +16,7 @@ export function OrderSummary({ event, batch, quantity }: OrderSummaryProps) {
       </div>
       <div>
         <p className="text-sm text-muted-foreground">Quantidade</p>
-        <p className="font-medium">{quantity} ingresso(s)</p>
+        <p className="font-medium">{quantity} voucher(s)</p>
       </div>
       <div>
         <p className="text-sm text-muted-foreground">Valor Total</p>

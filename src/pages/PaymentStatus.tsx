@@ -14,6 +14,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { dbHas } from "@/utils/dbHas";
 import { isDevToolsEnabled } from "@/utils/flags";
+import { isOffline } from "@/lib/localDatabase";
+import { isHttpEnabled } from "@/lib/runtimeFlags";
+import { apiGetOrder } from "@/lib/apiClient";
 
 const PaymentStatus = () => {
   const [searchParams] = useSearchParams();
@@ -36,37 +39,57 @@ const PaymentStatus = () => {
       if (!orderId || !session?.user?.id) return null;
 
       // Verificar se tabela orders existe
-      const hasOrders = await dbHas(supabase, 'orders');
-      
+      let hasOrders = false;
+      if (isOffline()) {
+        hasOrders = false;
+      } else if (isHttpEnabled()) {
+        // Com HTTP, buscamos o order direto
+        try {
+          const ord = await apiGetOrder(orderId);
+          if (ord) hasOrders = true;
+        } catch { }
+      } else {
+        hasOrders = await dbHas(supabase, 'orders');
+      }
+
       if (!hasOrders) {
         console.info('[compat] orders ausente');
         setIsCompatMode(true);
         return null;
       }
 
-      const { data, error } = await (supabase as any)
-        .from("orders")
-        .select(`
-          *,
-          events(title, date, time, location),
-          order_items(
+      if (isHttpEnabled()) {
+        try {
+          const o = await apiGetOrder(orderId);
+          return o || null;
+        } catch (e) {
+          console.error("Error fetching order via HTTP:", e);
+          return null;
+        }
+      } else {
+        const { data, error } = await (supabase as any)
+          .from("orders")
+          .select(`
             *,
-            batches(title, price)
-          )
-        `)
-        .eq("id", orderId)
-        .eq("user_id", session.user.id)
-        .single();
+            events(title, date, time, location),
+            order_items(
+              *,
+              batches(title, price)
+            )
+          `)
+          .eq("id", orderId)
+          .eq("user_id", session.user.id)
+          .single();
 
-      if (error) {
-        console.error("Error fetching order:", error);
-        return null;
+        if (error) {
+          console.error("Error fetching order:", error);
+          return null;
+        }
+        return data;
       }
-
-      return data;
     },
     enabled: !!orderId && !!session?.user?.id,
-    refetchInterval: (data) => {
+    refetchInterval: (data: any) => {
       return data?.status === "pending" ? 5000 : false;
     },
   });
@@ -83,9 +106,9 @@ const PaymentStatus = () => {
   useEffect(() => {
     const checkRLS = async () => {
       if (!session?.user?.id) return;
-      
+
       try {
-        const hasOrders = await dbHas(supabase, 'orders');
+        const hasOrders = isOffline() ? false : await dbHas(supabase, 'orders');
         setRlsStatus(hasOrders ? 'ok' : 'pending');
       } catch (error) {
         setRlsStatus('pending');
@@ -98,7 +121,7 @@ const PaymentStatus = () => {
   const handleRetryPayment = () => {
     setIsPolling(true);
     toast.loading("Verificando status do pagamento...");
-    
+
     setTimeout(() => {
       refetchOrder();
       setIsPolling(false);
@@ -117,7 +140,7 @@ const PaymentStatus = () => {
             description: "Seu pagamento foi processado com sucesso.",
             badge: <Badge className="bg-green-100 text-green-800">Pago</Badge>,
             actions: (
-              <Button onClick={() => navigate("/meus-ingressos")} className="w-full">
+              <Button onClick={() => navigate("/meus-vouchers")} className="w-full">
                 Ver Meus Vouchers
               </Button>
             )
@@ -130,8 +153,8 @@ const PaymentStatus = () => {
             badge: <Badge className="bg-yellow-100 text-yellow-800">Pendente</Badge>,
             actions: (
               <div className="space-y-2">
-                <Button 
-                  onClick={handleRetryPayment} 
+                <Button
+                  onClick={handleRetryPayment}
                   disabled={isPolling}
                   className="w-full"
                 >
@@ -170,9 +193,9 @@ const PaymentStatus = () => {
     return (
       <div className="min-h-screen bg-gradient-to-b from-background to-secondary">
         <div className="container mx-auto px-4 py-16">
-          <Button 
-            variant="ghost" 
-            className="mb-8" 
+          <Button
+            variant="ghost"
+            className="mb-8"
             onClick={() => navigate(-1)}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -193,8 +216,8 @@ const PaymentStatus = () => {
                     </Badge>
                   )}
                   {isDevToolsEnabled() && (
-                    <Badge 
-                      variant="outline" 
+                    <Badge
+                      variant="outline"
                       className={rlsStatus === 'ok' ? "text-green-600 border-green-300 text-xs" : "text-yellow-600 border-yellow-300 text-xs"}
                     >
                       {rlsStatus === 'checking' ? 'Verificando...' : rlsStatus === 'ok' ? 'RLS ok' : 'RLS pendente'}
@@ -247,9 +270,9 @@ const PaymentStatus = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary">
       <div className="container mx-auto px-4 py-16">
-        <Button 
-          variant="ghost" 
-          className="mb-8" 
+        <Button
+          variant="ghost"
+          className="mb-8"
           onClick={() => navigate("/")}
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -279,8 +302,8 @@ const PaymentStatus = () => {
                 </p>
               )}
 
-              <Button 
-                className="w-full" 
+              <Button
+                className="w-full"
                 onClick={statusInfo.buttonAction}
               >
                 {statusInfo.buttonText}

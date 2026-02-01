@@ -128,7 +128,7 @@ export function useCheckoutState(
       } else if (error.message?.includes('Dados do cartão')) {
         errorMessage = "Dados do cartão inválidos. Verifique e tente novamente.";
       } else if (error.message?.includes('Quantidade não disponível')) {
-        errorMessage = "Ingressos esgotados. Recarregue a página e tente novamente.";
+        errorMessage = "Vouchers esgotados. Recarregue a página e tente novamente.";
       } else if (error.message?.includes('não encontrado')) {
         errorMessage = "Evento ou lote não encontrado. Recarregue a página.";
       }

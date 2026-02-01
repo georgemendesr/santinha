@@ -14,6 +14,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useRole } from "@/hooks/useRole";
 import { isPublicStatus } from "@/utils/eventStatus";
 import { pageTexts, formatVoucherCount } from "@/copy";
+import { createResilientQuery, isOffline, localDB } from "@/lib/localDatabase";
+import { isHttpEnabled } from "@/lib/runtimeFlags";
+import { apiGetBatches, apiGetEvents } from "@/lib/apiClient";
 
 const Events = () => {
   const navigate = useNavigate();
@@ -24,34 +27,60 @@ const Events = () => {
   const { data: events, isLoading } = useQuery({
     queryKey: ["events", isAdmin],
     queryFn: async () => {
-      let query = supabase.from("events").select("*");
-      
-      // Para usuários comuns: apenas eventos públicos e futuros
-      if (!isAdmin) {
-        const today = new Date().toISOString().split('T')[0];
-        query = query
-          .in("status", ["published", "active"])
-          .gte("date", today);
-      }
-      
-      // Para admins: todos os eventos
-      const { data, error } = await query.order("date", { ascending: true });
-
-      if (error) throw error;
-      return data;
-    }
+      return (
+        await createResilientQuery<any[]>(
+          async () => {
+            if (isHttpEnabled()) {
+              const list = await apiGetEvents({ statuses: isAdmin ? undefined : ["published","active"], futureOnly: !isAdmin });
+              return { data: list || [], error: null };
+            } else {
+              let query = supabase.from("events").select("*");
+              if (!isAdmin) {
+                const today = new Date().toISOString().split('T')[0];
+                query = query.in("status", ["published", "active"]).gte("date", today);
+              }
+              const { data, error } = await query.order("date", { ascending: true });
+              return { data: data || [], error };
+            }
+          },
+          async () => {
+            const { data } = await localDB.events.select("*");
+            const list = (data as any[]) || [];
+            if (!isAdmin) {
+              const today = new Date().toISOString().split('T')[0];
+              return {
+                data: list.filter(e => ["published", "active"].includes(e.status) && e.date >= today)
+                  .sort((a, b) => a.date.localeCompare(b.date)),
+                error: null
+              };
+            }
+            return { data: list.sort((a, b) => a.date.localeCompare(b.date)), error: null };
+          },
+          "events"
+        )
+      ).data || [];
+    },
+    staleTime: isOffline() ? 60 * 1000 : 0,
   });
 
   const { data: batches } = useQuery({
     queryKey: ["batches"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("batches")
-        .select("*");
-
-      if (error) throw error;
-      return data;
-    }
+      return (
+        await createResilientQuery<any[]>(
+          async () => {
+            const { data, error } = await supabase.from("batches").select("*");
+            return { data: data || [], error };
+          },
+          async () => {
+            const { data } = await localDB.batches.select("*");
+            return { data: (data as any[]) || [], error: null };
+          },
+          "batches"
+        )
+      ).data || [];
+    },
+    staleTime: isOffline() ? 60 * 1000 : 0,
   });
 
   // Filtrar eventos com base no status (apenas para admins)
@@ -189,7 +218,7 @@ const Events = () => {
                 <Card 
                   key={event.id} 
                   className="overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group"
-                  onClick={() => navigate(`/evento/${event.id}`)}
+                  onClick={() => navigate(`/evento/${event.slug || event.id}`)}
                 >
                   {event.image && (
                     <div className="relative h-48 overflow-hidden">

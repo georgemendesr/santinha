@@ -113,7 +113,7 @@ export const useEventDetails = (eventId: string | undefined) => {
 
       // Validate participants data
       if (participants.length !== quantity) {
-        throw new Error("Número de participantes deve ser igual à quantidade de ingressos");
+        throw new Error("Número de participantes deve ser igual à quantidade de vouchers");
       }
 
       for (const participant of participants) {
@@ -206,7 +206,7 @@ export const useEventDetails = (eventId: string | undefined) => {
 
   const handlePurchase = (batchId: string, quantity: number, participants: Participant[]) => {
     if (!session) {
-      toast.error("Faça login para comprar ingressos");
+      toast.error("Faça login para comprar vouchers");
       navigate('/auth');
       return;
     }

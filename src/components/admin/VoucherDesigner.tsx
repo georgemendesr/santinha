@@ -105,7 +105,7 @@ export function VoucherDesigner() {
         .getPublicUrl(fileName);
 
       // Criar mensagem do WhatsApp com informações do evento e link do voucher
-      const message = `🎫 Seu ingresso para ${eventTitle}\n\n` +
+      const message = `🎫 Seu voucher para ${eventTitle}\n\n` +
         `📅 Data: ${eventDate}\n` +
         `⏰ Horário: ${eventTime}\n` +
         `🎯 Pedido: #${orderNumber}\n\n` +
@@ -182,7 +182,7 @@ export function VoucherDesigner() {
               <Input
                 value={participantName}
                 onChange={(e) => setParticipantName(e.target.value)}
-                placeholder="Nome do participante que vai usar o ingresso"
+                placeholder="Nome do participante que vai usar o voucher"
               />
             </div>
 
